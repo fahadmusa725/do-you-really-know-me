@@ -309,10 +309,7 @@ export default function QuizPage() {
             <Result
               correctCount={state.correctCount}
               wrongCount={state.wrongCount}
-              totalQuestions={state.totalQuestions}
               scorePercent={state.scorePercent}
-              guessPercent={state.guessPercent}
-              onRetry={handleRetry}
             />
           </motion.div>
         )}
