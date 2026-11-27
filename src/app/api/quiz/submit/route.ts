@@ -23,13 +23,22 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 })
   }
 
+  if (!body || typeof body !== 'object') {
+    return Response.json({ error: 'Invalid body' }, { status: 400 })
+  }
+
   const { level, guessPercent, answers } = body
 
   if (!['easy', 'medium', 'hard'].includes(level)) {
     return Response.json({ error: 'Invalid level' }, { status: 400 })
   }
 
-  if (typeof guessPercent !== 'number' || guessPercent < 0 || guessPercent > 100) {
+  if (
+    typeof guessPercent !== 'number' ||
+    !Number.isInteger(guessPercent) ||
+    guessPercent < 0 ||
+    guessPercent > 100
+  ) {
     return Response.json({ error: 'Invalid guessPercent' }, { status: 400 })
   }
 
@@ -40,21 +49,33 @@ export async function POST(req: NextRequest) {
   const countMap = { easy: 10, medium: 15, hard: 20 }
   const expectedCount = countMap[level]
   if (answers.length !== expectedCount) {
-    return Response.json({ error: `Expected ${expectedCount} answers` }, { status: 400 })
+    return Response.json({ error: `Expected exactly ${expectedCount} answers for ${level} level` }, { status: 400 })
   }
 
-  // Validate each answer shape
+  const seenIds = new Set<string>()
   for (const a of answers) {
-    if (typeof a.questionId !== 'string' || typeof a.selectedIndex !== 'number') {
-      return Response.json({ error: 'Invalid answer format' }, { status: 400 })
+    if (!a || typeof a !== 'object') {
+      return Response.json({ error: 'Invalid answer item' }, { status: 400 })
     }
-    if (a.selectedIndex < 0 || a.selectedIndex > 3) {
-      return Response.json({ error: 'selectedIndex out of range' }, { status: 400 })
+    if (typeof a.questionId !== 'string' || !a.questionId.trim()) {
+      return Response.json({ error: 'Invalid questionId' }, { status: 400 })
+    }
+    if (seenIds.has(a.questionId)) {
+      return Response.json({ error: 'Duplicate questionId in answers' }, { status: 400 })
+    }
+    seenIds.add(a.questionId)
+
+    if (
+      typeof a.selectedIndex !== 'number' ||
+      !Number.isInteger(a.selectedIndex) ||
+      a.selectedIndex < 0 ||
+      a.selectedIndex > 3
+    ) {
+      return Response.json({ error: 'selectedIndex out of range (must be integer 0 to 3)' }, { status: 400 })
     }
   }
 
-  // Fetch all referenced questions server-side (with correctIndex)
-  const ids = answers.map((a) => a.questionId)
+  const ids = Array.from(seenIds)
   const result = await payload.find({
     collection: 'questions',
     where: { id: { in: ids } },
@@ -64,7 +85,7 @@ export async function POST(req: NextRequest) {
   })
 
   if (result.docs.length !== expectedCount) {
-    return Response.json({ error: 'Some question IDs are invalid' }, { status: 400 })
+    return Response.json({ error: 'Some question IDs are invalid or not found' }, { status: 400 })
   }
 
   const questionMap = new Map(result.docs.map((q) => [String(q.id), q.correctIndex as number]))
@@ -79,7 +100,6 @@ export async function POST(req: NextRequest) {
   const wrongCount = totalQuestions - correctCount
   const scorePercent = Math.round((correctCount / totalQuestions) * 100)
 
-  // Save attempt
   await payload.create({
     collection: 'attempts',
     data: {

@@ -17,7 +17,6 @@ function shuffle<T>(arr: T[]): T[] {
 export async function POST(req: NextRequest) {
   const payload = await getPayload({ config: configPromise })
 
-  // Require auth
   const { user } = await payload.auth({ headers: req.headers })
   if (!user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -28,6 +27,10 @@ export async function POST(req: NextRequest) {
     body = await req.json()
   } catch {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 })
+  }
+
+  if (!body || typeof body !== 'object') {
+    return Response.json({ error: 'Invalid body' }, { status: 400 })
   }
 
   const { level } = body
@@ -42,7 +45,7 @@ export async function POST(req: NextRequest) {
     collection: 'questions',
     limit: 100,
     depth: 0,
-    overrideAccess: true, // We read internally; we strip correctIndex before responding
+    overrideAccess: true,
   })
 
   const all = result.docs
@@ -52,7 +55,6 @@ export async function POST(req: NextRequest) {
 
   const selected = shuffle([...all]).slice(0, count)
 
-  // Strip correctIndex — never send to client
   const safe = selected.map((q) => ({
     id: q.id,
     question: q.question,
