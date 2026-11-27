@@ -1,0 +1,35 @@
+{
+  "name": "do-you-really-know-me",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "seed": "tsx --env-file=.env src/seed.ts"
+  },
+  "dependencies": {
+    "@payloadcms/db-mongodb": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "canvas-confetti": "^1.9.3",
+    "framer-motion": "^11.11.17",
+    "graphql": "^16.9.0",
+    "next": "16.4.6",
+    "payload": "3.94.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
