@@ -7,6 +7,9 @@ export const Questions: CollectionConfig = {
   },
   access: {
     read: () => true,
+    create: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
+    update: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
+    delete: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
   },
   fields: [
     {
@@ -34,11 +37,9 @@ export const Questions: CollectionConfig = {
       required: true,
       min: 0,
       max: 3,
-      // Never expose correctIndex to any public read
+      // Never expose correctIndex to any public read or non-admin user
       access: {
-        read: ({ req }) => {
-          return Boolean(req.user)
-        },
+        read: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
       },
     },
   ],
