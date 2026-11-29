@@ -4,12 +4,24 @@ export const Users: CollectionConfig = {
   slug: 'users',
   auth: true,
   admin: {
-    useAsTitle: 'email',
+    useAsTitle: 'name',
   },
   access: {
     admin: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
+    read: ({ req: { user } }) => {
+      if (!user) return false
+      if (user.role === 'admin') return true
+      return { id: { equals: user.id } }
+    },
+    update: ({ req: { user } }) => {
+      if (!user) return false
+      if (user.role === 'admin') return true
+      return { id: { equals: user.id } }
+    },
+    create: () => true,
+    delete: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
   },
-   hooks: {
+  hooks: {
     beforeChange: [
       async ({ req, operation, data }) => {
         if (operation === 'create') {
@@ -30,6 +42,17 @@ export const Users: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'name',
+      type: 'text',
+      required: true,
+      minLength: 2,
+      maxLength: 24,
+      saveToJWT: true,
+      access: {
+        update: ({ req: { user } }) => Boolean(user),
+      },
+    },
     {
       name: 'role',
       type: 'select',

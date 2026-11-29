@@ -125,6 +125,7 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: string;
+  name: string;
   role: 'admin' | 'user';
   updatedAt: string;
   createdAt: string;
@@ -168,11 +169,13 @@ export interface Question {
 export interface Attempt {
   id: string;
   user: string | User;
-  guessPercent: number;
+  playerName?: string | null;
+  guessChoice: 'little' | 'pretty_well' | 'almost_everything' | 'inside_out';
   level: 'easy' | 'medium' | 'hard';
   totalQuestions: number;
   correctCount: number;
   scorePercent: number;
+  durationSeconds: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -259,6 +262,7 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
   role?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -300,11 +304,12 @@ export interface QuestionsSelect<T extends boolean = true> {
  */
 export interface AttemptsSelect<T extends boolean = true> {
   user?: T;
-  guessPercent?: T;
+  guessChoice?: T;
   level?: T;
   totalQuestions?: T;
   correctCount?: T;
   scorePercent?: T;
+  durationSeconds?: T;
   updatedAt?: T;
   createdAt?: T;
 }

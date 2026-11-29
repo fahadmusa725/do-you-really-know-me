@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
+import { verifyQuizSession, GuessChoice, VALID_GUESS_CHOICES } from '@/lib/quizSession'
 
 type SubmitBody = {
   level: 'easy' | 'medium' | 'hard'
-  guessPercent: number
+  guessChoice: GuessChoice
   answers: Array<{ questionId: string; selectedIndex: number }>
 }
 
@@ -14,6 +15,25 @@ export async function POST(req: NextRequest) {
   const { user } = await payload.auth({ headers: req.headers })
   if (!user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  // Verify server-signed quiz session cookie for startedAt time and tamper check
+  const cookieHeader = req.headers.get('cookie') || ''
+  const cookies = Object.fromEntries(
+    cookieHeader
+      .split(';')
+      .map((c) => c.trim().split('='))
+      .filter((pair) => pair.length === 2)
+  )
+  const sessionToken = cookies['quiz_session']
+  const session = verifyQuizSession(sessionToken)
+
+  if (!session) {
+    return Response.json({ error: 'No active quiz session found or session expired. Please restart the quiz.' }, { status: 400 })
+  }
+
+  if (session.userId !== String(user.id)) {
+    return Response.json({ error: 'Session user mismatch' }, { status: 403 })
   }
 
   let body: SubmitBody
@@ -27,27 +47,39 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Invalid body' }, { status: 400 })
   }
 
-  const { level, guessPercent, answers } = body
+  const { level, guessChoice, answers } = body
 
   if (!['easy', 'medium', 'hard'].includes(level)) {
     return Response.json({ error: 'Invalid level' }, { status: 400 })
   }
 
-  if (
-    typeof guessPercent !== 'number' ||
-    !Number.isInteger(guessPercent) ||
-    guessPercent < 0 ||
-    guessPercent > 100
-  ) {
-    return Response.json({ error: 'Invalid guessPercent' }, { status: 400 })
+  if (level !== session.level) {
+    return Response.json({ error: 'Level does not match started session' }, { status: 400 })
+  }
+
+  if (!VALID_GUESS_CHOICES.includes(guessChoice)) {
+    return Response.json({ error: 'Invalid guessChoice' }, { status: 400 })
+  }
+
+  if (guessChoice !== session.guessChoice) {
+    return Response.json({ error: 'Self-rating does not match started session' }, { status: 400 })
+  }
+
+  const now = Date.now()
+  const durationSeconds = Math.max(1, Math.round((now - session.startedAt) / 1000))
+
+  const countMap = { easy: 10, medium: 15, hard: 20 }
+  const expectedCount = countMap[level]
+
+  // Reject impossibly fast completion (< 300ms per question)
+  if (durationSeconds < expectedCount * 0.3) {
+    return Response.json({ error: 'Quiz completed impossibly fast' }, { status: 400 })
   }
 
   if (!Array.isArray(answers) || answers.length === 0) {
     return Response.json({ error: 'No answers provided' }, { status: 400 })
   }
 
-  const countMap = { easy: 10, medium: 15, hard: 20 }
-  const expectedCount = countMap[level]
   if (answers.length !== expectedCount) {
     return Response.json({ error: `Expected exactly ${expectedCount} answers for ${level} level` }, { status: 400 })
   }
@@ -88,30 +120,60 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Some question IDs are invalid or not found' }, { status: 400 })
   }
 
-  const questionMap = new Map(result.docs.map((q) => [String(q.id), q.correctIndex as number]))
+  // Map questionId -> correctIndex secretly on server
+  const correctMap = new Map<string, number>()
+  for (const doc of result.docs) {
+    correctMap.set(String(doc.id), doc.correctIndex)
+  }
 
   let correctCount = 0
   for (const a of answers) {
-    const correct = questionMap.get(a.questionId)
-    if (correct === a.selectedIndex) correctCount++
+    const correct = correctMap.get(a.questionId)
+    if (correct === a.selectedIndex) {
+      correctCount++
+    }
   }
 
-  const totalQuestions = expectedCount
-  const wrongCount = totalQuestions - correctCount
-  const scorePercent = Math.round((correctCount / totalQuestions) * 100)
+  const wrongCount = expectedCount - correctCount
+  const scorePercent = Math.round((correctCount / expectedCount) * 100)
 
+  // Determine playerName: from authenticated user record
+  const playerName = typeof user.name === 'string' && user.name.trim() ? user.name.trim() : 'Player'
+
+  // Record attempt in database
   await payload.create({
     collection: 'attempts',
     data: {
       user: user.id,
-      guessPercent,
+      playerName,
+      guessChoice,
       level,
-      totalQuestions,
+      totalQuestions: expectedCount,
       correctCount,
       scorePercent,
+      durationSeconds,
     },
     overrideAccess: true,
   })
 
-  return Response.json({ correctCount, wrongCount, totalQuestions, scorePercent })
+  // Invalidate session cookie by clearing it in response
+  const clearCookieHeader = 'quiz_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+
+  return new Response(
+    JSON.stringify({
+      correctCount,
+      wrongCount,
+      totalQuestions: expectedCount,
+      scorePercent,
+      durationSeconds,
+      playerName,
+    }),
+    {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json',
+        'Set-Cookie': clearCookieHeader,
+      },
+    }
+  )
 }

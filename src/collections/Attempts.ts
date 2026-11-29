@@ -24,8 +24,19 @@ export const Attempts: CollectionConfig = {
       required: true,
     },
     {
-      name: 'guessPercent',
-      type: 'number',
+      name: 'playerName',
+      type: 'text',
+      required: false,
+    },
+    {
+      name: 'guessChoice',
+      type: 'select',
+      options: [
+        { label: 'Just a little', value: 'little' },
+        { label: 'Pretty well', value: 'pretty_well' },
+        { label: 'Almost everything', value: 'almost_everything' },
+        { label: 'I know you inside out!', value: 'inside_out' },
+      ],
       required: true,
     },
     {
@@ -46,6 +57,11 @@ export const Attempts: CollectionConfig = {
     },
     {
       name: 'scorePercent',
+      type: 'number',
+      required: true,
+    },
+    {
+      name: 'durationSeconds',
       type: 'number',
       required: true,
     },
