@@ -1,21 +1,21 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 type Mode = 'login' | 'signup'
+type Phase = 'waiting_images' | 'masked' | 'unmasked' | 'exit' | 'form'
 
 export default function HomePage() {
   const router = useRouter()
   const shouldReduceMotion = useReducedMotion()
 
-  // Stages: 'masked' -> 'unmasked' -> 'exiting' -> 'auth'
-  const [stage, setStage] = useState<'masked' | 'unmasked' | 'auth'>(
-    shouldReduceMotion ? 'auth' : 'masked'
-  )
-  const [imageError, setImageError] = useState(false)
+  const [phase, setPhase] = useState<Phase>('waiting_images')
+  const [maskedLoaded, setMaskedLoaded] = useState(false)
+  const [unmaskedLoaded, setUnmaskedLoaded] = useState(false)
+  const [hasImageError, setHasImageError] = useState(false)
 
   // Auth form state
   const [mode, setMode] = useState<Mode>('login')
@@ -44,26 +44,48 @@ export default function HomePage() {
     checkAuth()
   }, [router])
 
-  // Sequence timer: masked for ~1.2s -> unmasked for ~0.9s -> exit to auth
+  // Handle immediate bypass for reduced-motion or image error
   useEffect(() => {
-    if (shouldReduceMotion || imageError) {
-      setStage('auth')
-      return
+    if (shouldReduceMotion || hasImageError) {
+      setPhase('form')
+    }
+  }, [shouldReduceMotion, hasImageError])
+
+  // 3s fallback timer if images stall
+  useEffect(() => {
+    if (phase === 'waiting_images' && !shouldReduceMotion && !hasImageError) {
+      const fallbackTimer = setTimeout(() => {
+        setPhase('form')
+      }, 3000)
+      return () => clearTimeout(fallbackTimer)
+    }
+  }, [phase, shouldReduceMotion, hasImageError])
+
+  // Trigger phase 1: masked once both images are ready
+  useEffect(() => {
+    if (phase === 'waiting_images' && maskedLoaded && unmaskedLoaded && !shouldReduceMotion && !hasImageError) {
+      setPhase('masked')
+    }
+  }, [phase, maskedLoaded, unmaskedLoaded, shouldReduceMotion, hasImageError])
+
+  // State machine sequence timers
+  useEffect(() => {
+    if (phase === 'masked') {
+      // 1.2s hold on masked
+      const t1 = setTimeout(() => {
+        setPhase('unmasked')
+      }, 1200)
+      return () => clearTimeout(t1)
     }
 
-    const t1 = setTimeout(() => {
-      setStage('unmasked')
-    }, 1200)
-
-    const t2 = setTimeout(() => {
-      setStage('auth')
-    }, 2100)
-
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
+    if (phase === 'unmasked') {
+      // 0.9s crossfade + 0.9s hold before starting exit
+      const t2 = setTimeout(() => {
+        setPhase('exit')
+      }, 1800)
+      return () => clearTimeout(t2)
     }
-  }, [shouldReduceMotion, imageError])
+  }, [phase])
 
   const submit = useCallback(async () => {
     setError('')
@@ -132,7 +154,7 @@ export default function HomePage() {
     [submit]
   )
 
-  const showCharacter = stage === 'masked' || stage === 'unmasked'
+  const showCharacter = phase === 'waiting_images' || phase === 'masked' || phase === 'unmasked' || phase === 'exit'
 
   return (
     <main
@@ -149,18 +171,26 @@ export default function HomePage() {
         padding: '1.5rem',
       }}
     >
-      <AnimatePresence mode="wait">
-        {showCharacter && (
+      <AnimatePresence
+        mode="wait"
+        onExitComplete={() => {
+          // Advance strictly via onExitComplete when character finishes exiting
+          if (phase === 'exit') {
+            setPhase('form')
+          }
+        }}
+      >
+        {showCharacter && phase !== 'exit' ? (
           <motion.div
-            key="character-loader"
-            initial={{ opacity: 0, scale: 0.95 }}
+            key="character-loader-box"
+            initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9, y: 15 }}
-            transition={{ duration: 0.5, ease: 'easeInOut' }}
+            exit={{ opacity: 0, scale: 0.88, y: 16 }}
+            transition={{ duration: 0.55, ease: 'easeInOut' }}
             style={{
               position: 'relative',
               width: '100%',
-              maxWidth: '360px',
+              maxWidth: '380px',
               height: '45vh',
               display: 'flex',
               alignItems: 'center',
@@ -169,8 +199,10 @@ export default function HomePage() {
           >
             {/* Masked image */}
             <motion.div
-              animate={{ opacity: stage === 'masked' ? 1 : 0 }}
-              transition={{ duration: 0.5, ease: 'easeInOut' }}
+              animate={{
+                opacity: phase === 'waiting_images' || phase === 'masked' ? 1 : 0,
+              }}
+              transition={{ duration: 0.9, ease: 'easeInOut' }}
               style={{
                 position: 'absolute',
                 inset: 0,
@@ -186,7 +218,8 @@ export default function HomePage() {
                 width={360}
                 height={360}
                 priority
-                onError={() => setImageError(true)}
+                onLoad={() => setMaskedLoaded(true)}
+                onError={() => setHasImageError(true)}
                 style={{
                   maxHeight: '100%',
                   width: 'auto',
@@ -198,11 +231,11 @@ export default function HomePage() {
             {/* Unmasked image */}
             <motion.div
               animate={{
-                opacity: stage === 'unmasked' ? 1 : 0,
-                scale: stage === 'unmasked' ? 1.04 : 1,
-                y: stage === 'unmasked' ? -6 : 0,
+                opacity: phase === 'unmasked' ? 1 : 0,
+                scale: phase === 'unmasked' ? 1.04 : 1,
+                y: phase === 'unmasked' ? -8 : 0,
               }}
-              transition={{ duration: 0.5, ease: 'easeOut' }}
+              transition={{ duration: 0.9, ease: 'easeOut' }}
               style={{
                 position: 'absolute',
                 inset: 0,
@@ -218,7 +251,8 @@ export default function HomePage() {
                 width={360}
                 height={360}
                 priority
-                onError={() => setImageError(true)}
+                onLoad={() => setUnmaskedLoaded(true)}
+                onError={() => setHasImageError(true)}
                 style={{
                   maxHeight: '100%',
                   width: 'auto',
@@ -227,80 +261,63 @@ export default function HomePage() {
               />
             </motion.div>
           </motion.div>
-        )}
+        ) : null}
 
-        {!showCharacter && (
+        {phase === 'form' && (
           <motion.div
             key="auth-card"
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 28 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
             style={{
               width: '100%',
               maxWidth: '440px',
-              backgroundColor: 'var(--bg)',
-              border: '2px solid var(--ink)',
-              boxShadow: '4px 4px 0 var(--ink)',
-              padding: '2rem',
+              backgroundColor: 'var(--card)',
+              border: '1px solid var(--border)',
+              borderRadius: '24px',
+              boxShadow: '0 20px 45px rgba(122, 12, 46, 0.08), 0 4px 16px rgba(0, 0, 0, 0.04)',
+              padding: '2.5rem 2rem',
               display: 'flex',
               flexDirection: 'column',
               boxSizing: 'border-box',
               position: 'relative',
+              zIndex: 2,
             }}
           >
-            {/* Sticker Badge */}
-            <div
-              style={{
-                position: 'absolute',
-                top: '-14px',
-                right: '16px',
-                backgroundColor: 'var(--surface)',
-                color: 'var(--ink)',
-                border: '2px solid var(--ink)',
-                padding: '0.2rem 0.65rem',
-                fontSize: '0.75rem',
-                fontWeight: 900,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                transform: 'rotate(2deg)',
-                boxShadow: '2px 2px 0 var(--ink)',
-              }}
-            >
-              Official Quiz
-            </div>
-
-            {/* Title */}
+            {/* Title with crimson highlighted word */}
             <h1
               style={{
                 fontSize: '2rem',
-                fontWeight: 900,
-                color: 'var(--ink)',
+                fontWeight: 800,
+                color: 'var(--text)',
                 marginBottom: '0.5rem',
                 letterSpacing: '-0.02em',
                 textAlign: 'center',
               }}
             >
-              Do You Really Know Me?
+              Do You Really <span style={{ color: 'var(--primary)' }}>Know</span> Me?
             </h1>
             <p
               style={{
                 fontSize: '0.95rem',
-                color: 'var(--ink)',
-                opacity: 0.8,
+                color: 'var(--muted)',
                 textAlign: 'center',
-                marginBottom: '1.75rem',
+                marginBottom: '2rem',
               }}
             >
-              Log in or sign up to put your knowledge to the test.
+              Sign in or create an account to start the test.
             </p>
 
-            {/* Login / Sign Up Toggle */}
+            {/* Login / Sign Up Pill Toggle */}
             <div
               style={{
                 display: 'flex',
                 position: 'relative',
-                borderBottom: '2px solid var(--ink)',
-                marginBottom: '1.75rem',
+                backgroundColor: 'var(--card-2)',
+                borderRadius: '9999px',
+                padding: '4px',
+                marginBottom: '2rem',
+                border: '1px solid var(--border)',
               }}
             >
               <button
@@ -311,14 +328,16 @@ export default function HomePage() {
                 }}
                 style={{
                   flex: 1,
-                  padding: '0.75rem 0',
-                  background: 'none',
+                  padding: '0.65rem 0',
+                  borderRadius: '9999px',
+                  background: mode === 'login' ? 'var(--primary)' : 'transparent',
                   border: 'none',
                   cursor: 'pointer',
-                  fontSize: '1rem',
-                  fontWeight: mode === 'login' ? 900 : 600,
-                  color: 'var(--ink)',
-                  textAlign: 'center',
+                  fontSize: '0.95rem',
+                  fontWeight: 700,
+                  color: mode === 'login' ? '#FFFFFF' : 'var(--muted)',
+                  boxShadow: mode === 'login' ? '0 4px 14px rgba(163, 18, 63, 0.28)' : 'none',
+                  transition: 'all 0.2s ease',
                 }}
               >
                 Log In
@@ -331,68 +350,57 @@ export default function HomePage() {
                 }}
                 style={{
                   flex: 1,
-                  padding: '0.75rem 0',
-                  background: 'none',
+                  padding: '0.65rem 0',
+                  borderRadius: '9999px',
+                  background: mode === 'signup' ? 'var(--primary)' : 'transparent',
                   border: 'none',
                   cursor: 'pointer',
-                  fontSize: '1rem',
-                  fontWeight: mode === 'signup' ? 900 : 600,
-                  color: 'var(--ink)',
-                  textAlign: 'center',
+                  fontSize: '0.95rem',
+                  fontWeight: 700,
+                  color: mode === 'signup' ? '#FFFFFF' : 'var(--muted)',
+                  boxShadow: mode === 'signup' ? '0 4px 14px rgba(163, 18, 63, 0.28)' : 'none',
+                  transition: 'all 0.2s ease',
                 }}
               >
                 Sign Up
               </button>
-              {/* Animated Underline */}
-              <motion.div
-                layout
-                style={{
-                  position: 'absolute',
-                  bottom: -2,
-                  left: mode === 'login' ? '0%' : '50%',
-                  width: '50%',
-                  height: '3px',
-                  backgroundColor: 'var(--primary)',
-                }}
-                transition={{ type: 'spring', stiffness: 450, damping: 35 }}
-              />
             </div>
 
             {/* Error banner */}
             {error && (
               <div
                 style={{
-                  backgroundColor: 'var(--surface)',
-                  border: '2px solid var(--ink)',
+                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  borderRadius: '12px',
                   padding: '0.75rem 1rem',
-                  color: 'var(--ink)',
+                  color: '#DC2626',
                   fontSize: '0.9rem',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   marginBottom: '1.25rem',
-                  boxShadow: '2px 2px 0 var(--ink)',
                 }}
               >
                 {error}
               </div>
             )}
 
-            {/* Fields container */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {/* Form Fields */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
               {mode === 'signup' && (
                 <div>
                   <label
                     htmlFor="name"
                     style={{
                       display: 'block',
-                      fontSize: '0.85rem',
-                      fontWeight: 800,
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      color: 'var(--muted)',
                       textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                      color: 'var(--ink)',
-                      marginBottom: '0.35rem',
+                      letterSpacing: '0.06em',
+                      marginBottom: '0.45rem',
                     }}
                   >
-                    Name
+                    Display Name
                   </label>
                   <input
                     id="name"
@@ -405,14 +413,15 @@ export default function HomePage() {
                     style={{
                       width: '100%',
                       minHeight: '52px',
-                      padding: '0.75rem 1rem',
-                      fontSize: '1.05rem',
-                      color: 'var(--ink)',
-                      backgroundColor: 'var(--bg)',
-                      border: '2px solid var(--ink)',
-                      boxShadow: '2px 2px 0 var(--ink)',
+                      padding: '0.75rem 1.15rem',
+                      fontSize: '1rem',
+                      color: 'var(--text)',
+                      backgroundColor: 'var(--card-2)',
+                      border: '1px solid var(--border)',
+                      borderRadius: '14px',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      transition: 'border-color 0.2s, box-shadow 0.2s',
                     }}
                   />
                 </div>
@@ -423,12 +432,12 @@ export default function HomePage() {
                   htmlFor="email"
                   style={{
                     display: 'block',
-                    fontSize: '0.85rem',
-                    fontWeight: 800,
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    color: 'var(--muted)',
                     textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    color: 'var(--ink)',
-                    marginBottom: '0.35rem',
+                    letterSpacing: '0.06em',
+                    marginBottom: '0.45rem',
                   }}
                 >
                   Email
@@ -443,14 +452,15 @@ export default function HomePage() {
                   style={{
                     width: '100%',
                     minHeight: '52px',
-                    padding: '0.75rem 1rem',
-                    fontSize: '1.05rem',
-                    color: 'var(--ink)',
-                    backgroundColor: 'var(--bg)',
-                    border: '2px solid var(--ink)',
-                    boxShadow: '2px 2px 0 var(--ink)',
+                    padding: '0.75rem 1.15rem',
+                    fontSize: '1rem',
+                    color: 'var(--text)',
+                    backgroundColor: 'var(--card-2)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '14px',
                     outline: 'none',
                     boxSizing: 'border-box',
+                    transition: 'border-color 0.2s, box-shadow 0.2s',
                   }}
                 />
               </div>
@@ -460,12 +470,12 @@ export default function HomePage() {
                   htmlFor="password"
                   style={{
                     display: 'block',
-                    fontSize: '0.85rem',
-                    fontWeight: 800,
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    color: 'var(--muted)',
                     textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    color: 'var(--ink)',
-                    marginBottom: '0.35rem',
+                    letterSpacing: '0.06em',
+                    marginBottom: '0.45rem',
                   }}
                 >
                   Password
@@ -481,14 +491,15 @@ export default function HomePage() {
                     style={{
                       width: '100%',
                       minHeight: '52px',
-                      padding: '0.75rem 3rem 0.75rem 1rem',
-                      fontSize: '1.05rem',
-                      color: 'var(--ink)',
-                      backgroundColor: 'var(--bg)',
-                      border: '2px solid var(--ink)',
-                      boxShadow: '2px 2px 0 var(--ink)',
+                      padding: '0.75rem 3.5rem 0.75rem 1.15rem',
+                      fontSize: '1rem',
+                      color: 'var(--text)',
+                      backgroundColor: 'var(--card-2)',
+                      border: '1px solid var(--border)',
+                      borderRadius: '14px',
                       outline: 'none',
                       boxSizing: 'border-box',
+                      transition: 'border-color 0.2s, box-shadow 0.2s',
                     }}
                   />
                   <button
@@ -496,16 +507,15 @@ export default function HomePage() {
                     onClick={() => setShowPassword((v) => !v)}
                     style={{
                       position: 'absolute',
-                      right: '12px',
+                      right: '14px',
                       top: '50%',
                       transform: 'translateY(-50%)',
                       background: 'none',
                       border: 'none',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
-                      fontWeight: 800,
-                      color: 'var(--ink)',
-                      textDecoration: 'underline',
+                      fontWeight: 700,
+                      color: 'var(--primary)',
                     }}
                   >
                     {showPassword ? 'Hide' : 'Show'}
@@ -517,23 +527,24 @@ export default function HomePage() {
                 type="button"
                 onClick={submit}
                 disabled={loading}
-                whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+                whileHover={{ scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }}
+                whileTap={{ scale: 0.99 }}
                 style={{
                   width: '100%',
-                  minHeight: '56px',
+                  minHeight: '54px',
                   backgroundColor: 'var(--primary)',
-                  color: 'var(--ink)',
-                  border: '2px solid var(--ink)',
-                  boxShadow: '4px 4px 0 var(--ink)',
-                  fontSize: '1.125rem',
-                  fontWeight: 900,
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: '9999px',
+                  fontSize: '1.05rem',
+                  fontWeight: 700,
                   cursor: loading ? 'not-allowed' : 'pointer',
-                  marginTop: '0.75rem',
+                  marginTop: '0.85rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  transition: 'transform 0.1s, box-shadow 0.1s',
+                  boxShadow: '0 4px 18px rgba(163, 18, 63, 0.25)',
+                  transition: 'background-color 0.2s',
                 }}
               >
                 {loading ? 'Please wait...' : mode === 'login' ? 'Log In' : 'Sign Up'}

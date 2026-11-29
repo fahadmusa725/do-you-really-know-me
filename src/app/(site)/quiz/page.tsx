@@ -37,19 +37,19 @@ type QuizState =
       playerName: string
     }
 
-const FUNNY_MESSAGES = [
-  'Consulting the crystal ball...',
-  'Analyzing your thought patterns...',
-  'Checking if you were actually paying attention...',
-  'Cross-referencing friendship archives...',
-  'Calculating how well you pretend to know me...',
-  'Decrypting the truth...',
-  'Crunching the numbers on our bond...',
-  'Looking for any lucky guesses...',
-  'Evaluating psychic connection...',
-  'Preparing the next moment of truth...',
-  'Double-checking the answer key...',
-  'Checking memory logs for suspicious activity...',
+const BETWEEN_QUESTION_MESSAGES = [
+  'Locking in your answer...',
+  'Fahad is watching you.',
+  'Checking the friendship records...',
+  'Your confidence has been noted.',
+  'Loading the next question, no spoilers.',
+  'Breathe in. It is only a quiz.',
+  'Warming up the next one...',
+  'Consulting my diary...',
+  'No cheating. I can tell.',
+  'Dusting off the next question...',
+  'Almost there, stay sharp.',
+  'Fetching something about me...',
 ]
 
 const SELF_RATINGS: Array<{ label: string; value: GuessChoice; desc: string }> = [
@@ -193,17 +193,15 @@ export default function QuizPage() {
     const { current, questions, answers, level, guessChoice } = state
 
     if (current < questions.length - 1) {
-      // Pick random funny message without repeating consecutively
-      let nextIdx = Math.floor(Math.random() * FUNNY_MESSAGES.length)
+      let nextIdx = Math.floor(Math.random() * BETWEEN_QUESTION_MESSAGES.length)
       if (nextIdx === lastMessageIndex) {
-        nextIdx = (nextIdx + 1) % FUNNY_MESSAGES.length
+        nextIdx = (nextIdx + 1) % BETWEEN_QUESTION_MESSAGES.length
       }
       setLastMessageIndex(nextIdx)
-      const randomMsg = FUNNY_MESSAGES[nextIdx]
+      const randomMsg = BETWEEN_QUESTION_MESSAGES[nextIdx]
 
       setState({ ...state, transitioning: true, transitionMessage: randomMsg })
 
-      // Show message for 1800ms
       setTimeout(() => {
         setState((prev) => {
           if (prev.step !== 'questions') return prev
@@ -218,7 +216,7 @@ export default function QuizPage() {
       return
     }
 
-    // Final question: submit immediately with no transition delay
+    // Final question: submit immediately without delay
     setLoading(true)
     setError('')
     try {
@@ -280,10 +278,10 @@ export default function QuizPage() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '2rem 1.5rem',
+        padding: '2.5rem 1.5rem',
         boxSizing: 'border-box',
         backgroundColor: 'var(--bg)',
-        color: 'var(--ink)',
+        color: 'var(--text)',
       }}
     >
       <div
@@ -293,20 +291,23 @@ export default function QuizPage() {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
+          position: 'relative',
+          zIndex: 2,
         }}
       >
         {error && (
           <div
             style={{
               width: '100%',
-              backgroundColor: 'var(--surface)',
-              border: '2px solid var(--ink)',
+              backgroundColor: 'rgba(239, 68, 68, 0.08)',
+              border: '1px solid rgba(239, 68, 68, 0.25)',
+              borderRadius: '16px',
               padding: '0.85rem 1.25rem',
-              color: 'var(--ink)',
+              color: '#DC2626',
               fontSize: '0.95rem',
-              fontWeight: 800,
-              marginBottom: '1.5rem',
-              boxShadow: '3px 3px 0 var(--ink)',
+              fontWeight: 600,
+              marginBottom: '1.75rem',
+              textAlign: 'center',
             }}
           >
             {error}
@@ -321,68 +322,53 @@ export default function QuizPage() {
             transition={{ duration: 0.4 }}
             style={{
               width: '100%',
+              backgroundColor: 'var(--card)',
+              border: '1px solid var(--border)',
+              borderRadius: '24px',
+              padding: '3rem 2rem',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               textAlign: 'center',
+              boxShadow: '0 20px 45px rgba(122, 12, 46, 0.08)',
             }}
           >
-            <div
-              style={{
-                display: 'inline-block',
-                backgroundColor: 'var(--surface)',
-                border: '2px solid var(--ink)',
-                boxShadow: '2px 2px 0 var(--ink)',
-                padding: '0.2rem 0.65rem',
-                fontSize: '0.75rem',
-                fontWeight: 900,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: 'var(--ink)',
-                marginBottom: '1rem',
-                transform: 'rotate(-2deg)',
-              }}
-            >
-              One Quick Thing
-            </div>
-
             <h1
               style={{
-                fontSize: 'clamp(2rem, 5vw, 3rem)',
-                fontWeight: 900,
-                color: 'var(--ink)',
-                lineHeight: 1.15,
+                fontSize: 'clamp(2rem, 5vw, 2.75rem)',
+                fontWeight: 800,
+                color: 'var(--text)',
+                lineHeight: 1.2,
                 letterSpacing: '-0.02em',
                 marginBottom: '0.75rem',
               }}
             >
-              What should we call you?
+              What Should We <span style={{ color: 'var(--primary)' }}>Call</span> You?
             </h1>
 
             <p
               style={{
-                fontSize: '1.125rem',
-                color: 'var(--ink)',
-                opacity: 0.85,
+                fontSize: '1rem',
+                color: 'var(--muted)',
                 marginBottom: '2rem',
-                maxWidth: '480px',
+                maxWidth: '440px',
               }}
             >
-              Your name will appear on your results and the global leaderboard.
+              Your name will appear on the global leaderboard and results.
             </p>
 
             {nameError && (
               <div
                 style={{
                   width: '100%',
-                  maxWidth: '440px',
-                  backgroundColor: 'var(--surface)',
-                  border: '2px solid var(--ink)',
-                  boxShadow: '2px 2px 0 var(--ink)',
+                  maxWidth: '420px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  borderRadius: '12px',
                   padding: '0.65rem 1rem',
-                  color: 'var(--ink)',
+                  color: '#DC2626',
                   fontSize: '0.9rem',
-                  fontWeight: 800,
+                  fontWeight: 600,
                   marginBottom: '1.25rem',
                 }}
               >
@@ -390,7 +376,7 @@ export default function QuizPage() {
               </div>
             )}
 
-            <div style={{ width: '100%', maxWidth: '440px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ width: '100%', maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <input
                 type="text"
                 value={nameInput}
@@ -402,14 +388,13 @@ export default function QuizPage() {
                 maxLength={24}
                 style={{
                   width: '100%',
-                  minHeight: '56px',
+                  minHeight: '52px',
                   padding: '0.85rem 1.25rem',
-                  fontSize: '1.15rem',
-                  fontWeight: 700,
-                  color: 'var(--ink)',
-                  backgroundColor: 'var(--bg)',
-                  border: '2px solid var(--ink)',
-                  boxShadow: '3px 3px 0 var(--ink)',
+                  fontSize: '1.05rem',
+                  color: 'var(--text)',
+                  backgroundColor: 'var(--card-2)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '14px',
                   outline: 'none',
                   boxSizing: 'border-box',
                 }}
@@ -419,19 +404,19 @@ export default function QuizPage() {
                 type="button"
                 onClick={handleSaveName}
                 disabled={nameLoading}
-                whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+                whileHover={{ scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }}
+                whileTap={{ scale: 0.99 }}
                 style={{
                   width: '100%',
-                  minHeight: '56px',
+                  minHeight: '54px',
                   backgroundColor: 'var(--primary)',
-                  color: 'var(--ink)',
-                  border: '2px solid var(--ink)',
-                  boxShadow: '4px 4px 0 var(--ink)',
-                  fontSize: '1.125rem',
-                  fontWeight: 900,
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: '9999px',
+                  fontSize: '1.05rem',
+                  fontWeight: 700,
                   cursor: nameLoading ? 'not-allowed' : 'pointer',
-                  transition: 'transform 0.1s, box-shadow 0.1s',
+                  boxShadow: '0 4px 18px rgba(163, 18, 63, 0.25)',
                 }}
               >
                 {nameLoading ? 'Saving...' : 'Continue'}
@@ -448,77 +433,62 @@ export default function QuizPage() {
             transition={{ duration: 0.4 }}
             style={{
               width: '100%',
+              backgroundColor: 'var(--card)',
+              border: '1px solid var(--border)',
+              borderRadius: '28px',
+              padding: '3.5rem 2.5rem',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               textAlign: 'center',
+              boxShadow: '0 24px 50px rgba(122, 12, 46, 0.08)',
             }}
           >
-            <div
-              style={{
-                display: 'inline-block',
-                backgroundColor: 'var(--surface)',
-                border: '2px solid var(--ink)',
-                boxShadow: '2px 2px 0 var(--ink)',
-                padding: '0.2rem 0.65rem',
-                fontSize: '0.75rem',
-                fontWeight: 900,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: 'var(--ink)',
-                marginBottom: '1rem',
-                transform: 'rotate(-2deg)',
-              }}
-            >
-              The Friendship Challenge
-            </div>
-
             <h1
               style={{
-                fontSize: 'clamp(2.5rem, 6vw, 3.75rem)',
-                fontWeight: 900,
-                color: 'var(--ink)',
-                lineHeight: 1.1,
+                fontSize: 'clamp(2.5rem, 6vw, 3.5rem)',
+                fontWeight: 800,
+                color: 'var(--text)',
+                lineHeight: 1.15,
                 letterSpacing: '-0.02em',
-                marginBottom: '1.25rem',
+                marginBottom: '1rem',
               }}
             >
-              Think You Know Me?
+              Think You <span style={{ color: 'var(--primary)' }}>Know</span> Me?
             </h1>
 
             <p
               style={{
-                fontSize: 'clamp(1.1rem, 2.5vw, 1.35rem)',
-                color: 'var(--ink)',
-                opacity: 0.85,
-                lineHeight: 1.5,
-                marginBottom: '3rem',
-                maxWidth: '480px',
+                fontSize: 'clamp(1.05rem, 2.5vw, 1.25rem)',
+                color: 'var(--muted)',
+                lineHeight: 1.6,
+                marginBottom: '2.5rem',
+                maxWidth: '460px',
               }}
             >
-              Let&apos;s find out how well you actually know me! Test your knowledge and see where you rank.
+              Let&apos;s find out how well you actually know me! Test your knowledge and climb the leaderboard.
             </p>
 
             <motion.button
               type="button"
               onClick={handleStartPlay}
-              whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-              whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+              whileHover={{ scale: 1.02, boxShadow: '0 8px 28px rgba(163, 18, 63, 0.4)' }}
+              whileTap={{ scale: 0.98 }}
               style={{
                 width: '100%',
-                maxWidth: '420px',
-                minHeight: '60px',
+                maxWidth: '380px',
+                minHeight: '58px',
                 backgroundColor: 'var(--primary)',
-                color: 'var(--ink)',
-                border: '2px solid var(--ink)',
-                boxShadow: '4px 4px 0 var(--ink)',
-                fontSize: '1.25rem',
-                fontWeight: 900,
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: '9999px',
+                fontSize: '1.2rem',
+                fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transition: 'transform 0.1s, box-shadow 0.1s',
+                boxShadow: '0 4px 20px rgba(163, 18, 63, 0.28)',
               }}
             >
               Let&apos;s Play
@@ -527,14 +497,14 @@ export default function QuizPage() {
             <Link
               href="/leaderboard"
               style={{
-                marginTop: '1.5rem',
+                marginTop: '1.75rem',
                 fontSize: '0.95rem',
-                fontWeight: 800,
-                color: 'var(--ink)',
-                textDecoration: 'underline',
+                fontWeight: 700,
+                color: 'var(--primary)',
+                textDecoration: 'none',
               }}
             >
-              View Leaderboard
+              View Leaderboard →
             </Link>
           </motion.div>
         )}
@@ -555,16 +525,16 @@ export default function QuizPage() {
           >
             <h1
               style={{
-                fontSize: 'clamp(1.85rem, 4.5vw, 2.75rem)',
-                fontWeight: 900,
-                color: 'var(--ink)',
+                fontSize: 'clamp(1.85rem, 4.5vw, 2.5rem)',
+                fontWeight: 800,
+                color: 'var(--text)',
                 textAlign: 'center',
-                lineHeight: 1.2,
+                lineHeight: 1.25,
                 letterSpacing: '-0.02em',
-                marginBottom: '2.5rem',
+                marginBottom: '2rem',
               }}
             >
-              How well do you think you know me?
+              How well do you <span style={{ color: 'var(--primary)' }}>think</span> you know me?
             </h1>
 
             <div
@@ -573,7 +543,7 @@ export default function QuizPage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '1rem',
-                marginBottom: '2.5rem',
+                marginBottom: '2rem',
               }}
             >
               {SELF_RATINGS.map((item) => {
@@ -583,41 +553,56 @@ export default function QuizPage() {
                     key={item.value}
                     type="button"
                     onClick={() => setSelectedGuess(item.value)}
-                    whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-                    whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.99 }}
                     style={{
                       width: '100%',
-                      minHeight: '64px',
-                      padding: '1.25rem 1.5rem',
+                      minHeight: '68px',
+                      padding: '1.15rem 1.5rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      backgroundColor: isSelected ? 'var(--ink)' : 'var(--bg)',
-                      color: isSelected ? 'var(--bg)' : 'var(--ink)',
-                      border: '2px solid var(--ink)',
-                      boxShadow: '4px 4px 0 var(--ink)',
+                      backgroundColor: isSelected ? 'var(--primary)' : 'var(--card)',
+                      color: isSelected ? '#FFFFFF' : 'var(--text)',
+                      border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border)',
+                      borderRadius: '9999px',
+                      boxShadow: isSelected
+                        ? '0 6px 18px rgba(163, 18, 63, 0.25)'
+                        : '0 4px 16px rgba(122, 12, 46, 0.04)',
                       cursor: 'pointer',
                       textAlign: 'left',
                       boxSizing: 'border-box',
-                      transition: 'background-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.1s',
+                      transition: 'all 0.2s ease',
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: '1.2rem', fontWeight: 900, marginBottom: '0.2rem' }}>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '0.2rem' }}>
                         {item.label}
                       </div>
                       <div
                         style={{
                           fontSize: '0.85rem',
-                          fontWeight: 600,
-                          opacity: isSelected ? 0.9 : 0.7,
+                          color: isSelected ? 'rgba(255, 255, 255, 0.85)' : 'var(--muted)',
                         }}
                       >
                         {item.desc}
                       </div>
                     </div>
                     {isSelected && (
-                      <span style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--bg)' }}>
+                      <span
+                        style={{
+                          width: '28px',
+                          height: '28px',
+                          borderRadius: '50%',
+                          backgroundColor: '#FFFFFF',
+                          color: 'var(--primary)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.95rem',
+                          fontWeight: 900,
+                        }}
+                      >
                         ✓
                       </span>
                     )}
@@ -630,26 +615,27 @@ export default function QuizPage() {
               type="button"
               onClick={handleSelfRatingNext}
               disabled={!selectedGuess}
-              whileHover={selectedGuess ? { x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' } : {}}
-              whileTap={selectedGuess ? { x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' } : {}}
+              whileHover={selectedGuess ? { scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' } : {}}
+              whileTap={selectedGuess ? { scale: 0.99 } : {}}
               style={{
                 width: '100%',
-                maxWidth: '420px',
-                minHeight: '56px',
-                backgroundColor: selectedGuess ? 'var(--primary)' : '#e5e0d4',
-                color: selectedGuess ? 'var(--ink)' : '#88847b',
-                border: '2px solid var(--ink)',
-                boxShadow: selectedGuess ? '4px 4px 0 var(--ink)' : '2px 2px 0 var(--ink)',
-                fontSize: '1.125rem',
-                fontWeight: 900,
+                maxWidth: '380px',
+                minHeight: '54px',
+                backgroundColor: selectedGuess ? 'var(--primary)' : 'rgba(163, 18, 63, 0.2)',
+                color: selectedGuess ? '#FFFFFF' : 'var(--muted)',
+                border: 'none',
+                borderRadius: '9999px',
+                fontSize: '1.1rem',
+                fontWeight: 700,
                 cursor: selectedGuess ? 'pointer' : 'not-allowed',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transition: 'background-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.1s',
+                boxShadow: selectedGuess ? '0 4px 18px rgba(163, 18, 63, 0.25)' : 'none',
+                transition: 'all 0.2s ease',
               }}
             >
-              Next
+              Continue
             </motion.button>
           </motion.div>
         )}
@@ -670,16 +656,16 @@ export default function QuizPage() {
           >
             <h1
               style={{
-                fontSize: 'clamp(2rem, 5vw, 3rem)',
-                fontWeight: 900,
-                color: 'var(--ink)',
+                fontSize: 'clamp(2rem, 5vw, 2.75rem)',
+                fontWeight: 800,
+                color: 'var(--text)',
                 textAlign: 'center',
-                lineHeight: 1.15,
+                lineHeight: 1.2,
                 letterSpacing: '-0.02em',
-                marginBottom: '2.5rem',
+                marginBottom: '2rem',
               }}
             >
-              Choose Difficulty
+              Select Your <span style={{ color: 'var(--primary)' }}>Challenge</span>
             </h1>
 
             <div
@@ -688,188 +674,191 @@ export default function QuizPage() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '1.25rem',
-                maxWidth: '480px',
+                maxWidth: '520px',
               }}
             >
-              {/* Easy Card: accent --surface */}
+              {/* Easy Card */}
               <motion.button
                 type="button"
                 disabled={loading}
                 onClick={() => handleLevelSelect('easy', state.guessChoice)}
-                whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+                whileHover={{ scale: 1.02, y: -2, boxShadow: '0 16px 36px rgba(122, 12, 46, 0.12)' }}
+                whileTap={{ scale: 0.98 }}
                 style={{
                   width: '100%',
                   padding: '1.5rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '1.25rem',
-                  backgroundColor: 'var(--bg)',
-                  border: '2px solid var(--ink)',
-                  boxShadow: '4px 4px 0 var(--ink)',
+                  backgroundColor: 'var(--card)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '24px',
+                  boxShadow: '0 10px 30px rgba(122, 12, 46, 0.05)',
                   cursor: loading ? 'not-allowed' : 'pointer',
                   textAlign: 'left',
                   boxSizing: 'border-box',
-                  transition: 'transform 0.1s, box-shadow 0.1s',
+                  transition: 'all 0.2s ease',
                 }}
               >
                 <div
                   style={{
-                    width: '54px',
-                    height: '54px',
-                    border: '2px solid var(--ink)',
-                    backgroundColor: 'var(--surface)',
-                    boxShadow: '2px 2px 0 var(--ink)',
+                    width: '56px',
+                    height: '56px',
+                    borderRadius: '16px',
+                    backgroundColor: 'var(--card-2)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
+                    color: 'var(--primary)',
                   }}
                 >
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.5">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <circle cx="12" cy="12" r="10" />
                     <path d="M8 12l2 2 4-4" />
                   </svg>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--ink)' }}>Easy</span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Easy</span>
                     <span
                       style={{
-                        fontSize: '0.75rem',
-                        fontWeight: 900,
-                        backgroundColor: 'var(--surface)',
-                        color: 'var(--ink)',
-                        border: '1px solid var(--ink)',
-                        padding: '0.1rem 0.4rem',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        backgroundColor: 'var(--card-2)',
+                        color: 'var(--primary)',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '9999px',
                       }}
                     >
-                      10 QUESTIONS
+                      10 Questions
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--ink)', opacity: 0.8 }}>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
                     Quick and casual. Essential highlights of my life.
                   </div>
                 </div>
               </motion.button>
 
-              {/* Medium Card: accent --secondary */}
+              {/* Medium Card */}
               <motion.button
                 type="button"
                 disabled={loading}
                 onClick={() => handleLevelSelect('medium', state.guessChoice)}
-                whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+                whileHover={{ scale: 1.02, y: -2, boxShadow: '0 16px 36px rgba(122, 12, 46, 0.12)' }}
+                whileTap={{ scale: 0.98 }}
                 style={{
                   width: '100%',
                   padding: '1.5rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '1.25rem',
-                  backgroundColor: 'var(--bg)',
-                  border: '2px solid var(--ink)',
-                  boxShadow: '4px 4px 0 var(--ink)',
+                  backgroundColor: 'var(--card)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '24px',
+                  boxShadow: '0 10px 30px rgba(122, 12, 46, 0.05)',
                   cursor: loading ? 'not-allowed' : 'pointer',
                   textAlign: 'left',
                   boxSizing: 'border-box',
-                  transition: 'transform 0.1s, box-shadow 0.1s',
+                  transition: 'all 0.2s ease',
                 }}
               >
                 <div
                   style={{
-                    width: '54px',
-                    height: '54px',
-                    border: '2px solid var(--ink)',
-                    backgroundColor: 'var(--secondary)',
-                    boxShadow: '2px 2px 0 var(--ink)',
+                    width: '56px',
+                    height: '56px',
+                    borderRadius: '16px',
+                    backgroundColor: 'var(--card-2)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
+                    color: 'var(--primary)',
                   }}
                 >
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.5">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                   </svg>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--ink)' }}>Medium</span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Medium</span>
                     <span
                       style={{
-                        fontSize: '0.75rem',
-                        fontWeight: 900,
-                        backgroundColor: 'var(--secondary)',
-                        color: 'var(--ink)',
-                        border: '1px solid var(--ink)',
-                        padding: '0.1rem 0.4rem',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        backgroundColor: 'var(--card-2)',
+                        color: 'var(--primary)',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '9999px',
                       }}
                     >
-                      15 QUESTIONS
+                      15 Questions
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--ink)', opacity: 0.8 }}>
-                    For genuine friends. Digs a bit deeper.
+                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
+                    For genuine friends. Tests real memories.
                   </div>
                 </div>
               </motion.button>
 
-              {/* Hard Card: accent --primary */}
+              {/* Hard Card */}
               <motion.button
                 type="button"
                 disabled={loading}
                 onClick={() => handleLevelSelect('hard', state.guessChoice)}
-                whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-                whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+                whileHover={{ scale: 1.02, y: -2, boxShadow: '0 16px 36px rgba(122, 12, 46, 0.12)' }}
+                whileTap={{ scale: 0.98 }}
                 style={{
                   width: '100%',
                   padding: '1.5rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '1.25rem',
-                  backgroundColor: 'var(--bg)',
-                  border: '2px solid var(--ink)',
-                  boxShadow: '4px 4px 0 var(--ink)',
+                  backgroundColor: 'var(--card)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '24px',
+                  boxShadow: '0 10px 30px rgba(122, 12, 46, 0.05)',
                   cursor: loading ? 'not-allowed' : 'pointer',
                   textAlign: 'left',
                   boxSizing: 'border-box',
-                  transition: 'transform 0.1s, box-shadow 0.1s',
+                  transition: 'all 0.2s ease',
                 }}
               >
                 <div
                   style={{
-                    width: '54px',
-                    height: '54px',
-                    border: '2px solid var(--ink)',
-                    backgroundColor: 'var(--primary)',
-                    boxShadow: '2px 2px 0 var(--ink)',
+                    width: '56px',
+                    height: '56px',
+                    borderRadius: '16px',
+                    backgroundColor: 'var(--card-2)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
+                    color: 'var(--primary)',
                   }}
                 >
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.5">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                   </svg>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--ink)' }}>Hard</span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Hard</span>
                     <span
                       style={{
-                        fontSize: '0.75rem',
-                        fontWeight: 900,
-                        backgroundColor: 'var(--primary)',
-                        color: 'var(--ink)',
-                        border: '1px solid var(--ink)',
-                        padding: '0.1rem 0.4rem',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        backgroundColor: 'var(--card-2)',
+                        color: 'var(--primary)',
+                        padding: '0.2rem 0.65rem',
+                        borderRadius: '9999px',
                       }}
                     >
-                      ALL 20 QUESTIONS
+                      All 20 Questions
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: 'var(--ink)', opacity: 0.8 }}>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
                     Full interrogation mode. Only for the inner circle.
                   </div>
                 </div>
@@ -885,35 +874,39 @@ export default function QuizPage() {
               {state.transitioning ? (
                 <motion.div
                   key="inter-question-msg"
-                  initial={{ opacity: 0, scale: 0.95 }}
+                  initial={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.25 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.3 }}
                   style={{
-                    minHeight: '360px',
+                    minHeight: '380px',
+                    width: '100%',
+                    backgroundColor: 'var(--card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '24px',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
                     textAlign: 'center',
-                    padding: '2.5rem 1.5rem',
+                    padding: '3rem 2rem',
+                    boxShadow: '0 20px 45px rgba(122, 12, 46, 0.08)',
                   }}
                 >
                   <div
                     style={{
-                      width: '64px',
-                      height: '64px',
-                      border: '3px solid var(--ink)',
-                      backgroundColor: 'var(--surface)',
-                      boxShadow: '4px 4px 0 var(--ink)',
+                      width: '60px',
+                      height: '60px',
+                      borderRadius: '50%',
+                      backgroundColor: 'var(--card-2)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       marginBottom: '1.5rem',
-                      transform: 'rotate(-4deg)',
+                      color: 'var(--primary)',
                     }}
                   >
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.5">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <circle cx="12" cy="12" r="10" />
                       <line x1="12" y1="6" x2="12" y2="12" />
                       <line x1="12" y1="12" x2="16" y2="14" />
@@ -921,10 +914,10 @@ export default function QuizPage() {
                   </div>
                   <p
                     style={{
-                      fontSize: 'clamp(1.5rem, 4vw, 2.25rem)',
-                      fontWeight: 900,
-                      color: 'var(--ink)',
-                      lineHeight: 1.3,
+                      fontSize: 'clamp(1.5rem, 4vw, 2.1rem)',
+                      fontWeight: 800,
+                      color: 'var(--text)',
+                      lineHeight: 1.35,
                       maxWidth: '520px',
                     }}
                   >
@@ -963,27 +956,26 @@ export default function QuizPage() {
                       onClick={handleNextQuestion}
                       whileHover={
                         state.answers[state.current] !== null && !loading
-                          ? { x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }
+                          ? { scale: 1.02, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }
                           : {}
                       }
                       whileTap={
                         state.answers[state.current] !== null && !loading
-                          ? { x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }
+                          ? { scale: 0.98 }
                           : {}
                       }
                       style={{
                         width: '100%',
-                        maxWidth: '420px',
-                        minHeight: '56px',
+                        maxWidth: '380px',
+                        minHeight: '54px',
                         backgroundColor:
-                          state.answers[state.current] !== null ? 'var(--primary)' : '#e5e0d4',
+                          state.answers[state.current] !== null ? 'var(--primary)' : 'rgba(163, 18, 63, 0.2)',
                         color:
-                          state.answers[state.current] !== null ? 'var(--ink)' : '#88847b',
-                        border: '2px solid var(--ink)',
-                        boxShadow:
-                          state.answers[state.current] !== null ? '4px 4px 0 var(--ink)' : '2px 2px 0 var(--ink)',
-                        fontSize: '1.125rem',
-                        fontWeight: 900,
+                          state.answers[state.current] !== null ? '#FFFFFF' : 'var(--muted)',
+                        border: 'none',
+                        borderRadius: '9999px',
+                        fontSize: '1.1rem',
+                        fontWeight: 700,
                         cursor:
                           state.answers[state.current] !== null && !loading
                             ? 'pointer'
@@ -991,8 +983,11 @@ export default function QuizPage() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        transition:
-                          'background-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.1s',
+                        boxShadow:
+                          state.answers[state.current] !== null
+                            ? '0 4px 18px rgba(163, 18, 63, 0.25)'
+                            : 'none',
+                        transition: 'all 0.2s ease',
                       }}
                     >
                       {loading

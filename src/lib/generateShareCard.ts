@@ -8,65 +8,115 @@ export function generateShareCard(scorePercent: number, playerName: string = 'Pl
       return reject(new Error('Canvas context unavailable'))
     }
 
-    // Palette:
-    // --bg: #FFF9E9
-    // --surface: #FFF1A8
-    // --primary: #8B78C8
-    // --secondary: #C9B9F0
-    // --ink: #29243A
+    const c = ctx
+
+    // Light crimson theme palette:
+    // --bg #FFF7F9, --card #FFFFFF, --card-2 #FDEBF0, --primary #A3123F, --primary-dark #7A0C2E, --text #2A0F18, --muted #8A6B75
+    const BG = '#FFF7F9'
+    const CARD = '#FFFFFF'
+    const CARD_2 = '#FDEBF0'
+    const PRIMARY = '#A3123F'
+    const PRIMARY_DARK = '#7A0C2E'
+    const TEXT = '#2A0F18'
+    const MUTED = '#8A6B75'
+    const BORDER = 'rgba(122, 12, 46, 0.12)'
 
     // Background
-    ctx.fillStyle = '#FFF9E9'
-    ctx.fillRect(0, 0, 1080, 1080)
+    c.fillStyle = BG
+    c.fillRect(0, 0, 1080, 1080)
 
-    // Outer thick ink border with offset shadow effect
-    ctx.lineWidth = 14
-    ctx.strokeStyle = '#29243A'
-    ctx.strokeRect(40, 40, 1000, 1000)
+    // Curved wave shapes on background
+    c.beginPath()
+    c.moveTo(0, 1080)
+    c.lineTo(0, 800)
+    c.bezierCurveTo(200, 750, 450, 880, 600, 1080)
+    c.closePath()
+    c.fillStyle = 'rgba(163, 18, 63, 0.15)'
+    c.fill()
 
-    // Top Header Badge
-    ctx.fillStyle = '#8B78C8'
-    ctx.fillRect(40, 40, 1000, 140)
-    ctx.strokeRect(40, 40, 1000, 140)
+    c.beginPath()
+    c.moveTo(1080, 1080)
+    c.lineTo(600, 1080)
+    c.bezierCurveTo(750, 900, 950, 820, 1080, 850)
+    c.closePath()
+    c.fillStyle = 'rgba(122, 12, 46, 0.25)'
+    c.fill()
 
-    ctx.fillStyle = '#29243A'
-    ctx.font = 'bold 44px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('DO YOU REALLY KNOW ME?', 540, 110)
+    // Rounded rect helper
+    function roundRect(x: number, y: number, w: number, h: number, r: number) {
+      c.beginPath()
+      c.moveTo(x + r, y)
+      c.lineTo(x + w - r, y)
+      c.quadraticCurveTo(x + w, y, x + w, y + r)
+      c.lineTo(x + w, y + h - r)
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h)
+      c.lineTo(x + r, y + h)
+      c.quadraticCurveTo(x, y + h, x, y + h - r)
+      c.lineTo(x, y + r)
+      c.quadraticCurveTo(x, y, x + r, y)
+      c.closePath()
+    }
 
-    // Player chip
-    ctx.fillStyle = '#FFF1A8'
-    ctx.fillRect(340, 230, 400, 64)
-    ctx.lineWidth = 8
-    ctx.strokeRect(340, 230, 400, 64)
-    ctx.fillStyle = '#29243A'
-    ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillText(playerName.toUpperCase(), 540, 262)
+    // Main Card
+    c.fillStyle = CARD
+    roundRect(70, 70, 940, 940, 44)
+    c.fill()
 
-    // Huge Score
-    ctx.fillStyle = '#29243A'
-    ctx.font = '900 240px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillText(`${scorePercent}%`, 540, 510)
+    c.strokeStyle = BORDER
+    c.lineWidth = 2
+    roundRect(70, 70, 940, 940, 44)
+    c.stroke()
 
-    // Divider line
-    ctx.fillStyle = '#C9B9F0'
-    ctx.fillRect(240, 640, 600, 10)
-    ctx.strokeRect(240, 640, 600, 10)
+    // Top Crimson Accent Header Bar
+    const headerGrad = c.createLinearGradient(70, 0, 1010, 0)
+    headerGrad.addColorStop(0, PRIMARY)
+    headerGrad.addColorStop(1, PRIMARY_DARK)
+    c.fillStyle = headerGrad
+    roundRect(70, 70, 940, 105, 44)
+    c.fill()
+    c.fillRect(70, 120, 940, 55)
 
-    // Call to action text
-    ctx.fillStyle = '#29243A'
-    ctx.font = 'bold 50px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    const line1 = `I scored ${scorePercent}% on the friendship test!`
-    const line2 = 'Think you know me better?'
-    ctx.fillText(line1, 540, 740)
-    ctx.fillText(line2, 540, 820)
+    // Header Title
+    c.fillStyle = '#FFFFFF'
+    c.font = `bold 38px -apple-system, "Segoe UI", sans-serif`
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText('DO YOU REALLY KNOW ME?', 540, 125)
 
-    // Bottom link
+    // Player Pill Badge
+    c.fillStyle = CARD_2
+    roundRect(290, 245, 500, 68, 34)
+    c.fill()
+    c.strokeStyle = 'rgba(163, 18, 63, 0.3)'
+    c.lineWidth = 1.5
+    roundRect(290, 245, 500, 68, 34)
+    c.stroke()
+    c.fillStyle = PRIMARY
+    c.font = `800 28px -apple-system, "Segoe UI", sans-serif`
+    c.fillText(playerName.toUpperCase(), 540, 279)
+
+    // Large Crimson Score Percentage
+    c.fillStyle = PRIMARY
+    c.font = `900 210px -apple-system, "Segoe UI", sans-serif`
+    c.fillText(`${scorePercent}%`, 540, 490)
+
+    // Divider
+    c.fillStyle = CARD_2
+    c.fillRect(200, 630, 680, 4)
+
+    // Call to action
+    c.fillStyle = TEXT
+    c.font = `800 46px -apple-system, "Segoe UI", sans-serif`
+    c.fillText(`I scored ${scorePercent}% on the friendship test!`, 540, 720)
+    c.fillStyle = MUTED
+    c.font = `600 36px -apple-system, "Segoe UI", sans-serif`
+    c.fillText('Think you know me better? Come prove it.', 540, 790)
+
+    // Footer Server Link
     const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || window.location.origin
-    ctx.font = '600 32px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillStyle = '#29243A'
-    ctx.fillText(serverUrl, 540, 940)
+    c.fillStyle = PRIMARY
+    c.font = `700 28px -apple-system, "Segoe UI", sans-serif`
+    c.fillText(serverUrl, 540, 930)
 
     canvas.toBlob((blob) => {
       if (blob) {

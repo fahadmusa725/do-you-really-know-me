@@ -21,7 +21,7 @@ function getScoreMessage(score: number): string {
   if (score >= 90) return 'Are you secretly stalking me? 😂'
   if (score >= 70) return 'Okay, you actually know me!'
   if (score >= 51) return 'Not bad, but you need more practice!'
-  if (score >= 31) return "You're still a mystery to me!"
+  if (score >= 31) return "You're still a mystery solver."
   return 'Do we even know each other? 😂'
 }
 
@@ -39,9 +39,9 @@ function getRatingComparison(guess: GuessChoice, score: number): string {
     return 'Your self-rating was spot on!'
   }
   if (diff > 10) {
-    return `You were way too humble! You scored ${score}% after rating yourself lower.`
+    return `Way too humble! You scored ${score}% after rating yourself lower.`
   }
-  return `A bit overconfident! You expected ${expected}% but landed on ${score}%.`
+  return `A bit overconfident! Expected ${expected}%, landed on ${score}%.`
 }
 
 export default function Result({
@@ -59,7 +59,7 @@ export default function Result({
   const [copyFeedback, setCopyFeedback] = useState(false)
   const celebrationTriggeredRef = useRef(false)
 
-  // Count up animation over 1.5s
+  // Count up over 1.5s
   useEffect(() => {
     const duration = 1500
     const start = performance.now()
@@ -67,8 +67,8 @@ export default function Result({
     function step(now: number) {
       const elapsed = now - start
       const progress = Math.min(elapsed / duration, 1)
-      const current = Math.round(progress * scorePercent)
-      setDisplayScore(current)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      setDisplayScore(Math.round(eased * scorePercent))
 
       if (progress < 1) {
         requestAnimationFrame(step)
@@ -81,7 +81,7 @@ export default function Result({
     requestAnimationFrame(step)
   }, [scorePercent])
 
-  // Sound and theme palette confetti triggers
+  // Confetti and sound
   useEffect(() => {
     if (!countFinished || celebrationTriggeredRef.current) return
     celebrationTriggeredRef.current = true
@@ -94,20 +94,21 @@ export default function Result({
     }
 
     if (scorePercent > 90) {
-      const duration = 3000
+      const duration = 3500
       const end = Date.now() + duration
-      const palette = ['#FFF9E9', '#FFF1A8', '#8B78C8', '#C9B9F0', '#29243A']
+      // Crimson, white and gold palette
+      const palette = ['#A3123F', '#7A0C2E', '#F7C9D6', '#FFFFFF', '#D97706', '#F59E0B', '#FDEBF0']
 
       const frame = () => {
         confetti({
-          particleCount: 7,
+          particleCount: 8,
           angle: 60,
           spread: 55,
           origin: { x: 0, y: 0.7 },
           colors: palette,
         })
         confetti({
-          particleCount: 7,
+          particleCount: 8,
           angle: 120,
           spread: 55,
           origin: { x: 1, y: 0.7 },
@@ -116,7 +117,7 @@ export default function Result({
         confetti({
           particleCount: 5,
           angle: 90,
-          spread: 70,
+          spread: 65,
           origin: { x: 0.5, y: 0.6 },
           colors: palette,
         })
@@ -157,7 +158,7 @@ export default function Result({
         }
       }
     } catch {
-      // User cancelled share or failed gracefully
+      // User cancelled or failed gracefully
     } finally {
       setSharing(false)
     }
@@ -174,51 +175,80 @@ export default function Result({
         textAlign: 'center',
       }}
     >
-      {/* Top sticker badge */}
-      <div
-        style={{
-          display: 'inline-block',
-          backgroundColor: 'var(--surface)',
-          border: '2px solid var(--ink)',
-          boxShadow: '2px 2px 0 var(--ink)',
-          padding: '0.25rem 0.85rem',
-          fontSize: '0.85rem',
-          fontWeight: 900,
-          letterSpacing: '0.08em',
-          textTransform: 'uppercase',
-          color: 'var(--ink)',
-          marginBottom: '1.25rem',
-          transform: 'rotate(-2deg)',
-        }}
+      {/* Inline SVG Trophy */}
+      <motion.div
+        initial={{ scale: 0.5, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.1 }}
+        style={{ marginBottom: '1.25rem' }}
       >
-        Quiz Complete
-      </div>
+        <svg
+          width="76"
+          height="76"
+          viewBox="0 0 64 64"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <circle cx="32" cy="32" r="32" fill="var(--card-2)" />
+          {/* Trophy cup */}
+          <path
+            d="M20 14h24v14c0 7.18-5.37 13.15-12.5 13.9V46H40v4H24v-4h8.5v-4.1C25.37 41.15 20 35.18 20 28V14z"
+            fill="url(#trophy-grad-crimson)"
+          />
+          {/* Handles */}
+          <path
+            d="M20 18c-4 0-6 2-6 5s2 5 6 5"
+            stroke="url(#trophy-grad-crimson)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <path
+            d="M44 18c4 0 6 2 6 5s-2 5-6 5"
+            stroke="url(#trophy-grad-crimson)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            fill="none"
+          />
+          {/* Star on cup */}
+          <path
+            d="M32 20l1.5 4.6h4.8l-3.9 2.8 1.5 4.6L32 29.2l-3.9 2.8 1.5-4.6-3.9-2.8h4.8z"
+            fill="#FFFFFF"
+          />
+          <defs>
+            <linearGradient id="trophy-grad-crimson" x1="20" y1="14" x2="44" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#A3123F" />
+              <stop offset="100%" stopColor="#7A0C2E" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </motion.div>
 
-      {/* Main Score Counter */}
+      {/* Large crimson score Count-up */}
       <motion.div
         initial={{ scale: 0.85, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.4 }}
         style={{
-          fontSize: 'clamp(5.5rem, 16vw, 8rem)',
+          fontSize: 'clamp(5.5rem, 16vw, 7.5rem)',
           fontWeight: 900,
           lineHeight: 0.9,
           letterSpacing: '-0.04em',
-          color: 'var(--ink)',
-          marginBottom: '0.5rem',
+          color: 'var(--primary)',
+          marginBottom: '0.75rem',
         }}
       >
         {displayScore}%
       </motion.div>
 
-      {/* Funny Score Message */}
+      {/* Score Message */}
       <p
         style={{
-          fontSize: 'clamp(1.2rem, 3.5vw, 1.5rem)',
+          fontSize: 'clamp(1.15rem, 3vw, 1.45rem)',
           fontWeight: 800,
-          color: 'var(--ink)',
-          marginBottom: '1.75rem',
-          lineHeight: 1.3,
+          color: 'var(--text)',
+          marginBottom: '2rem',
+          lineHeight: 1.4,
         }}
       >
         {getScoreMessage(scorePercent)}
@@ -230,43 +260,66 @@ export default function Result({
           width: '100%',
           display: 'flex',
           justifyContent: 'space-around',
-          padding: '1.25rem 1rem',
-          backgroundColor: 'var(--bg)',
-          border: '2px solid var(--ink)',
-          boxShadow: '4px 4px 0 var(--ink)',
-          marginBottom: '1.5rem',
+          padding: '1.5rem 1rem',
+          backgroundColor: 'var(--card)',
+          border: '1px solid var(--border)',
+          borderRadius: '24px',
+          marginBottom: '1.25rem',
+          boxShadow: '0 10px 30px rgba(122, 12, 46, 0.06)',
           boxSizing: 'border-box',
         }}
       >
-        <div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--ink)' }}>{totalQuestions}</div>
-          <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', opacity: 0.75 }}>Total</div>
-        </div>
-        <div style={{ width: '2px', backgroundColor: 'var(--ink)' }} />
-        <div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--ink)' }}>{correctCount}</div>
-          <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', opacity: 0.75 }}>Correct</div>
-        </div>
-        <div style={{ width: '2px', backgroundColor: 'var(--ink)' }} />
-        <div>
-          <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--ink)' }}>{wrongCount}</div>
-          <div style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', opacity: 0.75 }}>Incorrect</div>
-        </div>
+        {[
+          { label: 'Total', value: totalQuestions },
+          { label: 'Correct', value: correctCount },
+          { label: 'Incorrect', value: wrongCount },
+        ].map(({ label, value }) => (
+          <div key={label}>
+            <div
+              style={{
+                fontSize: '2rem',
+                fontWeight: 800,
+                color: label === 'Correct' ? 'var(--primary)' : 'var(--text)',
+              }}
+            >
+              {value}
+            </div>
+            <div
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+                color: 'var(--muted)',
+                marginTop: '0.2rem',
+              }}
+            >
+              {label}
+            </div>
+          </div>
+        ))}
       </div>
 
-      {/* Comparison against self rating */}
+      {/* Comparison Line */}
       <div
         style={{
           width: '100%',
-          padding: '1.1rem 1.25rem',
-          backgroundColor: 'var(--surface)',
-          border: '2px solid var(--ink)',
-          boxShadow: '3px 3px 0 var(--ink)',
-          marginBottom: '2.5rem',
+          padding: '1rem 1.5rem',
+          backgroundColor: 'var(--card-2)',
+          border: '1px solid var(--border)',
+          borderRadius: '16px',
+          marginBottom: '2rem',
           boxSizing: 'border-box',
         }}
       >
-        <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.4 }}>
+        <span
+          style={{
+            fontSize: '0.95rem',
+            fontWeight: 600,
+            color: 'var(--text)',
+            lineHeight: 1.5,
+          }}
+        >
           {getRatingComparison(guessChoice, scorePercent)}
         </span>
       </div>
@@ -274,14 +327,14 @@ export default function Result({
       {copyFeedback && (
         <div
           style={{
-            backgroundColor: 'var(--surface)',
-            border: '2px solid var(--ink)',
-            boxShadow: '2px 2px 0 var(--ink)',
-            padding: '0.5rem 1rem',
+            backgroundColor: 'var(--card-2)',
+            border: '1px solid var(--primary)',
+            borderRadius: '9999px',
+            padding: '0.5rem 1.25rem',
             fontSize: '0.85rem',
-            fontWeight: 800,
+            fontWeight: 700,
             marginBottom: '1rem',
-            color: 'var(--ink)',
+            color: 'var(--primary)',
           }}
         >
           Share link copied to clipboard!
@@ -294,19 +347,19 @@ export default function Result({
           type="button"
           onClick={handleShare}
           disabled={sharing}
-          whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-          whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+          whileHover={{ scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }}
+          whileTap={{ scale: 0.99 }}
           style={{
             width: '100%',
-            minHeight: '56px',
+            minHeight: '54px',
             backgroundColor: 'var(--primary)',
-            color: 'var(--ink)',
-            border: '2px solid var(--ink)',
-            boxShadow: '4px 4px 0 var(--ink)',
-            fontSize: '1.125rem',
-            fontWeight: 900,
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: '9999px',
+            fontSize: '1.05rem',
+            fontWeight: 700,
             cursor: sharing ? 'not-allowed' : 'pointer',
-            transition: 'transform 0.1s, box-shadow 0.1s',
+            boxShadow: '0 4px 18px rgba(163, 18, 63, 0.25)',
           }}
         >
           {sharing ? 'Generating Card...' : 'Share Result'}
@@ -316,19 +369,19 @@ export default function Result({
           href="/leaderboard"
           style={{
             width: '100%',
-            minHeight: '56px',
-            backgroundColor: 'var(--secondary)',
-            color: 'var(--ink)',
-            border: '2px solid var(--ink)',
-            boxShadow: '4px 4px 0 var(--ink)',
-            fontSize: '1.125rem',
-            fontWeight: 900,
+            minHeight: '54px',
+            backgroundColor: 'var(--card)',
+            color: 'var(--primary)',
+            border: '1.5px solid var(--primary)',
+            borderRadius: '9999px',
+            fontSize: '1.05rem',
+            fontWeight: 700,
             textDecoration: 'none',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             boxSizing: 'border-box',
-            transition: 'transform 0.1s, box-shadow 0.1s',
+            boxShadow: '0 4px 16px rgba(122, 12, 46, 0.06)',
           }}
         >
           View Leaderboard
@@ -337,19 +390,18 @@ export default function Result({
         <motion.button
           type="button"
           onClick={onRetry}
-          whileHover={{ x: -2, y: -2, boxShadow: '6px 6px 0 var(--ink)' }}
-          whileTap={{ x: 2, y: 2, boxShadow: '2px 2px 0 var(--ink)' }}
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
           style={{
             width: '100%',
-            minHeight: '56px',
-            backgroundColor: 'var(--bg)',
-            color: 'var(--ink)',
-            border: '2px solid var(--ink)',
-            boxShadow: '4px 4px 0 var(--ink)',
-            fontSize: '1.125rem',
-            fontWeight: 800,
+            minHeight: '54px',
+            backgroundColor: 'transparent',
+            color: 'var(--muted)',
+            border: '1px solid var(--border)',
+            borderRadius: '9999px',
+            fontSize: '1.05rem',
+            fontWeight: 600,
             cursor: 'pointer',
-            transition: 'transform 0.1s, box-shadow 0.1s',
           }}
         >
           Play Again

@@ -5,20 +5,74 @@
 }
 
 :root {
-  --bg: #FFF9E9;
-  --surface: #FFF1A8;
-  --primary: #8B78C8;
-  --secondary: #C9B9F0;
-  --ink: #29243A;
+  --bg: #FFF7F9;
+  --card: #FFFFFF;
+  --card-2: #FDEBF0;
+  --primary: #A3123F;
+  --primary-dark: #7A0C2E;
+  --primary-soft: #F7C9D6;
+  --text: #2A0F18;
+  --muted: #8A6B75;
+  --border: rgba(122, 12, 46, 0.12);
 }
 
 html, body {
   min-height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: var(--bg);
-  color: var(--ink);
+  color: var(--text);
+  font-family: var(--font-sora), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.site-body {
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* Background curved wave shapes */
+.bg-wave {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-wave-bottom-left {
+  bottom: 0;
+  left: 0;
+  width: 420px;
+  max-width: 50vw;
+  height: auto;
+  opacity: 0.9;
+}
+
+.bg-wave-bottom-right {
+  bottom: 0;
+  right: 0;
+  width: 480px;
+  max-width: 55vw;
+  height: auto;
+  opacity: 0.95;
+}
+
+.bg-wave-top-right {
+  top: 0;
+  right: 0;
+  width: 380px;
+  max-width: 45vw;
+  height: auto;
+  opacity: 0.35;
+}
+
+.site-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 button {
