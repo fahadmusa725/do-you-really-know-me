@@ -4,18 +4,29 @@
   padding: 0;
 }
 
+:root {
+  --bg: #FFF9E9;
+  --surface: #FFF1A8;
+  --primary: #8B78C8;
+  --secondary: #C9B9F0;
+  --ink: #29243A;
+}
+
 html, body {
-  height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: #0d0d1a;
-  color: #e5e5e5;
+  min-height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 button {
   font-family: inherit;
+  color: inherit;
 }
 
 input {
   font-family: inherit;
+  color: inherit;
 }
