@@ -1,6 +1,6 @@
 # Do You Really Know Me
 
-![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Payload CMS](https://img.shields.io/badge/Payload_CMS-3-blueviolet)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript)
 ![MongoDB](https://img.shields.io/badge/MongoDB-latest-47A248?logo=mongodb)
@@ -12,23 +12,24 @@
 
 ## Overview
 
-A personal quiz web app where your friends test how well they know you. Users scratch off a mask to reveal your face, sign in, guess a percentage of how well they think they know you, pick a difficulty level, answer 10–20 questions, and see their score compared to their guess — with confetti for top scores and a laugh track for the worst.
+A personal quiz web app where your friends test how well they know you. Users experience a loader mask reveal, log in or sign up, self-rate how well they think they know you, choose a difficulty level, answer 10 to 20 questions, and view their result with a count-up percentage, audio effects, confetti, a canvas-generated share card, and a competitive leaderboard.
 
 ---
 
 ## Features
 
-- **Scratch-to-reveal landing** — canvas-based drag/touch eraser; redirects automatically when 60% uncovered
-- **Auth** — Payload CMS built-in auth (email + password), login and sign-up in one animated form
-- **Four-step quiz flow** — guess percentage → difficulty → one question at a time → result
-- **Three difficulty levels** — Easy (10 q), Medium (15 q), Hard (20 q, all shuffled)
-- **Server-side scoring** — `correctIndex` is never sent to the browser; answers are validated and scored on the server
-- **Result screen** — correct / wrong counts, score %, comparison to guess, contextual message
-- **Confetti celebration** — `canvas-confetti` multi-burst firecracker when score > 90%
-- **Laugh track** — plays `public/sounds/laugh.mp3` when score < 20% (safe, no crash on missing file)
-- **Payload Admin panel** — edit questions, view attempts at `/admin`
-- **Seed script** — 20 placeholder questions inserted with `npm run seed` (edit in admin panel)
-- **Responsive** — works on phones and desktops
+- **Maskman loader landing page** — full-screen mask reveal loader transitioning seamlessly into a split view with a character panel and animated auth card
+- **Auth with display name** — login and sign-up with animated tab underline, inline validation, and required display name (2 to 24 chars)
+- **Welcome screen** — engaging intro screen linking directly into gameplay or the leaderboard
+- **Self-rating step** — four selectable ratings ("Just a little", "Pretty well", "Almost everything", "I know you inside out!") mapped server-side to compare against the final score
+- **Difficulty selection** — three distinct visual cards with hard offset shadows: Easy (10 Qs), Medium (15 Qs), Hard (20 Qs)
+- **Animated question flow** — smooth transitions, staggered options, custom checkmark animations, and rotating funny loader messages between questions
+- **Secret answer security** — `correctIndex` is strictly server-side and never exposed to the client or public APIs
+- **Tamper-proof completion duration** — server-signed session cookie tracking `startedAt` to prevent client spoofing or impossibly fast submissions
+- **Rich result screen** — count-up score animation, total questions, correct/incorrect summary, funny self-rating comparison, laugh audio for scores below 20%, and black-and-white confetti bursts for scores above 90%
+- **Native canvas share card** — custom canvas-drawn 1080x1080 result card with `navigator.share` support and automatic PNG download fallback with clipboard link copying
+- **Public leaderboard** — top 50 ranked list with 3-tier visual podium (1st center and tallest) filtering by difficulty level and sorted by score descending, then duration ascending
+- **Role-based admin panel** — Payload admin at `/admin` restricted to users with `role: "admin"`
 
 ---
 
@@ -65,13 +66,13 @@ A personal quiz web app where your friends test how well they know you. Users sc
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 15 (App Router) |
+| Framework | Next.js 16 (App Router) |
 | CMS / API | Payload CMS 3 |
 | Database | MongoDB (via `@payloadcms/db-mongodb`) |
 | Language | TypeScript 5 |
 | Animations | Framer Motion 11 |
-| Confetti | canvas-confetti |
-| Styling | Plain CSS-in-JS (inline styles) — theme it yourself |
+| Effects | canvas-confetti & HTML5 Canvas API |
+| Styling | Strict black and white system CSS |
 
 ---
 
@@ -80,7 +81,7 @@ A personal quiz web app where your friends test how well they know you. Users sc
 ### Prerequisites
 
 - Node.js 18+
-- A running MongoDB instance (local or Atlas)
+- Running MongoDB instance
 
 ### Setup
 
@@ -90,63 +91,17 @@ npm install
 
 # 2. Copy env template and fill in values
 cp .env.example .env
-# Edit .env — set DATABASE_URI, PAYLOAD_SECRET, NEXT_PUBLIC_SERVER_URL
+# Set DATABASE_URI, PAYLOAD_SECRET, NEXT_PUBLIC_SERVER_URL
 
-# 3. Run the development server
+# 3. Run development server
 npm run dev
 
-# 4. (Optional) Seed 20 placeholder questions
+# 4. (Optional) Seed 20 questions
 npm run seed
 ```
 
 The app runs at `http://localhost:3000`.  
 The Payload admin panel is at `http://localhost:3000/admin`.
-
-### Files you must add manually
-
-| File | Purpose |
-|---|---|
-| `.env` | Copy from `.env.example` and fill in `DATABASE_URI` and `PAYLOAD_SECRET` |
-| `public/sounds/laugh.mp3` | Played when score < 20%. Any short laugh/fail sound works. App degrades gracefully if missing. |
-
----
-
-## Project Structure
-
-```
-src/
-  app/
-    (payload)/
-      admin/[[...segments]]/page.tsx   — Payload admin UI
-      api/[...slug]/route.ts           — Payload REST + auth API handler
-    api/
-      quiz/start/route.ts              — POST: pick N random questions (no correctIndex)
-      quiz/submit/route.ts             — POST: score answers server-side, save Attempt
-    auth/page.tsx                      — Login / sign-up
-    quiz/page.tsx                      — 4-step quiz flow
-    page.tsx                           — Landing (scratch mask)
-    layout.tsx
-    globals.css
-  collections/
-    Users.ts
-    Questions.ts
-    Attempts.ts
-  components/
-    Mask.tsx                           — Canvas scratch-to-reveal
-    PercentInput.tsx                   — Digit-only 0-100 input
-    QuestionCard.tsx                   — Animated question + options
-    Result.tsx                         — Score display, confetti, laugh
-  payload.config.ts
-  seed.ts
-public/
-  sounds/laugh.mp3                     — Add manually
-```
-
----
-
-## Editing Questions
-
-Run `npm run seed` once to populate the database, then go to `/admin` and edit each question's text, options, and `correctIndex` to match your real answers.
 
 ---
 
