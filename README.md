@@ -12,24 +12,27 @@
 
 ## Overview
 
-A personal quiz web app where your friends test how well they know you. Users experience a loader mask reveal, log in or sign up, self-rate how well they think they know you, choose a difficulty level, answer 10 to 20 questions, and view their result with a count-up percentage, audio effects, confetti, a canvas-generated share card, and a competitive leaderboard.
+A personal quiz web app where your friends test how well they know you. Users experience a full-screen masked-to-unmasked character loader, sign in or sign up, self-rate their confidence, choose a difficulty level, answer 10 to 20 questions, and view their result with an animated score count-up, confetti, a canvas share card, and a live leaderboard.
 
 ---
 
 ## Features
 
-- **Maskman loader landing page** — full-screen mask reveal loader transitioning seamlessly into a split view with a character panel and animated auth card
-- **Auth with display name** — login and sign-up with animated tab underline, inline validation, and required display name (2 to 24 chars)
-- **Welcome screen** — engaging intro screen linking directly into gameplay or the leaderboard
-- **Self-rating step** — four selectable ratings ("Just a little", "Pretty well", "Almost everything", "I know you inside out!") mapped server-side to compare against the final score
-- **Difficulty selection** — three distinct visual cards with hard offset shadows: Easy (10 Qs), Medium (15 Qs), Hard (20 Qs)
-- **Animated question flow** — smooth transitions, staggered options, custom checkmark animations, and rotating funny loader messages between questions
-- **Secret answer security** — `correctIndex` is strictly server-side and never exposed to the client or public APIs
-- **Tamper-proof completion duration** — server-signed session cookie tracking `startedAt` to prevent client spoofing or impossibly fast submissions
-- **Rich result screen** — count-up score animation, total questions, correct/incorrect summary, funny self-rating comparison, laugh audio for scores below 20%, and black-and-white confetti bursts for scores above 90%
-- **Native canvas share card** — custom canvas-drawn 1080x1080 result card with `navigator.share` support and automatic PNG download fallback with clipboard link copying
-- **Public leaderboard** — top 50 ranked list with 3-tier visual podium (1st center and tallest) filtering by difficulty level and sorted by score descending, then duration ascending
-- **Role-based admin panel** — Payload admin at `/admin` restricted to users with `role: "admin"`
+- **Light crimson theme** — warm `#FFF7F9` background, `#FFFFFF` rounded cards (20–28 px), `#A3123F` crimson and `#7A0C2E` maroon primary colors, blush `#FDEBF0` accents, curved crimson wave shapes in bottom corners and faint wave top right; Sora font via `next/font/google`
+- **Maskman loader state machine** — 4 distinct animation phases (`masked` -> `unmasked` -> `exit` -> `form`) waiting for both images to load, crossfading without layout jumps, using `mix-blend-mode: multiply` on light background, advancing strictly via `onExitComplete` before revealing the auth card
+- **Auth card on landing** — login / sign-up pill toggle on the same page with floating labels, show/hide password, inline validation, and a crimson pill submit button
+- **Welcome screen** — engaging intro with a large bold heading (crimson highlighted word) and a Leaderboard shortcut link
+- **Name prompt** — users who have no stored name are prompted with a "What should we call you?" step before the welcome screen; the name is saved to their user record
+- **Self-rating step** — four pill cards with solid crimson selected state, mapped server-side to compare against the final score
+- **Difficulty selection** — three hover-lift cards with crimson accent icons: Easy (10 Qs), Medium (15 Qs), Hard (all 20)
+- **Animated question flow** — white pill options with lettered circles (A, B, C, D); selected option turns solid crimson with white text and a tick mark; crimson progress bar on blush track
+- **Between-question messages** — 12 specific rotating messages shown for 1800 ms each, never consecutive repeats, no hints of correctness; no delay on the final question
+- **Secret answer security** — `correctIndex` is strictly server-side only, never sent to the browser or public APIs
+- **Tamper-proof duration** — HMAC-SHA256 signed session cookie tracks `startedAt`; impossibly fast submissions are rejected
+- **Result screen** — large crimson count-up score with eased animation, inline SVG trophy, total / correct / incorrect stats, self-rating comparison, crimson, white, and gold confetti for scores above 90%, laugh audio for scores below 20%
+- **Canvas share card** — 1080×1080 light crimson card with decorative wave accents, player name badge, score percentage; `navigator.share` with PNG download + clipboard fallback
+- **Leaderboard** — trophy SVG title, pill level tabs, single white rounded card with full ranked table (ranks 1–50) with gold, silver, bronze medals for top 3, zebra rows, and current user row highlight; names from `Attempt.playerName` only
+- **Role-based admin** — Payload admin at `/admin` restricted to `role: "admin"`; `/admin` styling is completely unaffected by site theme changes
 
 ---
 
@@ -49,14 +52,14 @@ A personal quiz web app where your friends test how well they know you. Users ex
     <td><img src="docs/screenshots/result.png" alt="Result screen" width="260"/></td>
   </tr>
   <tr>
+    <td align="center"><b>Leaderboard</b></td>
     <td align="center"><b>Admin panel</b></td>
-    <td align="center"><b>Dark mode</b></td>
-    <td align="center"><b>Phone view</b></td>
+    <td align="center"><b>Share card</b></td>
   </tr>
   <tr>
+    <td><img src="docs/screenshots/leaderboard.png" alt="Leaderboard" width="260"/></td>
     <td><img src="docs/screenshots/admin.png" alt="Payload admin" width="260"/></td>
-    <td><img src="docs/screenshots/dark.png" alt="Dark mode" width="260"/></td>
-    <td><img src="docs/screenshots/phone.png" alt="Phone view" width="260"/></td>
+    <td><img src="docs/screenshots/share-card.png" alt="Share card" width="260"/></td>
   </tr>
 </table>
 
@@ -71,8 +74,9 @@ A personal quiz web app where your friends test how well they know you. Users ex
 | Database | MongoDB (via `@payloadcms/db-mongodb`) |
 | Language | TypeScript 5 |
 | Animations | Framer Motion 11 |
+| Font | Sora via `next/font/google` |
 | Effects | canvas-confetti & HTML5 Canvas API |
-| Styling | Strict black and white system CSS |
+| Styling | Light crimson CSS variables, scoped to `(site)` route group |
 
 ---
 
