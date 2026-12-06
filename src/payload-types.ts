@@ -170,6 +170,7 @@ export interface Attempt {
   id: string;
   user: string | User;
   playerName?: string | null;
+  sessionId?: string | null;
   guessChoice: 'little' | 'pretty_well' | 'almost_everything' | 'inside_out';
   level: 'easy' | 'medium' | 'hard';
   totalQuestions: number;

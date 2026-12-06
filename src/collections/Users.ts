@@ -23,6 +23,14 @@ export const Users: CollectionConfig = {
     delete: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
   },
   hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (typeof data?.password === 'string' && data.password.length < 8) {
+          throw new Error('Password must be at least 8 characters long.')
+        }
+        return data
+      },
+    ],
     beforeChange: [
       async ({ req, operation, data }) => {
         if (operation === 'create') {

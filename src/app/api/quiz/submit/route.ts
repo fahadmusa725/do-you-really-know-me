@@ -1,7 +1,12 @@
 import { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import { verifyQuizSession, GuessChoice, VALID_GUESS_CHOICES } from '@/lib/quizSession'
+import {
+  verifyQuizSession,
+  getQuizCookieAttributes,
+  GuessChoice,
+  VALID_GUESS_CHOICES,
+} from '@/lib/quizSession'
 
 type SubmitBody = {
   level: 'easy' | 'medium' | 'hard'
@@ -17,15 +22,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  // Verify server-signed quiz session cookie for startedAt time and tamper check
-  const cookieHeader = req.headers.get('cookie') || ''
-  const cookies = Object.fromEntries(
-    cookieHeader
-      .split(';')
-      .map((c) => c.trim().split('='))
-      .filter((pair) => pair.length === 2)
-  )
-  const sessionToken = cookies['quiz_session']
+  const sessionToken = req.cookies.get('quiz_session')?.value
   const session = verifyQuizSession(sessionToken)
 
   if (!session) {
@@ -107,7 +104,25 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const ids = Array.from(seenIds)
+  const ids = Array.from(seenIds).sort()
+  if (
+    ids.length !== session.questionIds.length ||
+    !ids.every((id, idx) => id === session.questionIds[idx])
+  ) {
+    return Response.json({ error: 'Submitted questions do not match the started session' }, { status: 400 })
+  }
+
+  // Single-use session check
+  const existingAttempt = await payload.find({
+    collection: 'attempts',
+    where: { sessionId: { equals: session.sid } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (existingAttempt.docs.length > 0) {
+    return Response.json({ error: 'This quiz session has already been submitted' }, { status: 409 })
+  }
   const result = await payload.find({
     collection: 'questions',
     where: { id: { in: ids } },
@@ -149,24 +164,33 @@ export async function POST(req: NextRequest) {
       ? freshUser.name.trim()
       : 'Player'
 
-  // Record attempt in database
-  await payload.create({
-    collection: 'attempts',
-    data: {
-      user: user.id,
-      playerName,
-      guessChoice,
-      level,
-      totalQuestions: expectedCount,
-      correctCount,
-      scorePercent,
-      durationSeconds,
-    },
-    overrideAccess: true,
-  })
+  // Record attempt in database (handle concurrent duplicate sessionId as 409)
+  try {
+    await payload.create({
+      collection: 'attempts',
+      data: {
+        user: user.id,
+        playerName,
+        sessionId: session.sid,
+        guessChoice,
+        level,
+        totalQuestions: expectedCount,
+        correctCount,
+        scorePercent,
+        durationSeconds,
+      },
+      overrideAccess: true,
+    })
+  } catch (err: unknown) {
+    const code = (err as { code?: number })?.code
+    if (code === 11000 || (err instanceof Error && err.message.includes('duplicate'))) {
+      return Response.json({ error: 'This quiz session has already been submitted' }, { status: 409 })
+    }
+    throw err
+  }
 
   // Invalidate session cookie by clearing it in response
-  const clearCookieHeader = 'quiz_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'
+  const clearCookieHeader = `quiz_session=; ${getQuizCookieAttributes(0)}`
 
   return new Response(
     JSON.stringify({

@@ -1,10 +1,12 @@
 import { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
-import { signQuizSession } from '@/lib/quizSession'
-
-export const VALID_GUESS_CHOICES = ['little', 'pretty_well', 'almost_everything', 'inside_out'] as const
-export type GuessChoice = (typeof VALID_GUESS_CHOICES)[number]
+import {
+  signQuizSession,
+  getQuizCookieAttributes,
+  VALID_GUESS_CHOICES,
+  GuessChoice,
+} from '@/lib/quizSession'
 
 type StartBody = {
   level: 'easy' | 'medium' | 'hard'
@@ -64,7 +66,6 @@ export async function POST(req: NextRequest) {
 
   const selected = shuffle([...all]).slice(0, count)
 
-  // Strip correctIndex - never send to client
   const safe = selected.map((q) => ({
     id: q.id,
     question: q.question,
@@ -77,13 +78,11 @@ export async function POST(req: NextRequest) {
     startedAt,
     level,
     guessChoice,
+    questionIds: selected.map((q) => String(q.id)),
   })
 
   const response = Response.json({ questions: safe })
-  response.headers.set(
-    'Set-Cookie',
-    `quiz_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600`
-  )
+  response.headers.set('Set-Cookie', `quiz_session=${token}; ${getQuizCookieAttributes(7200)}`)
 
   return response
 }

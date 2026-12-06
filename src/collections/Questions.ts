@@ -7,7 +7,7 @@ export const Questions: CollectionConfig = {
     defaultColumns: ['question', 'createdAt'],
   },
   access: {
-    read: () => true,
+    read: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
     create: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
     update: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
     delete: ({ req: { user } }) => Boolean(user && user.role === 'admin'),

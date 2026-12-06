@@ -18,7 +18,7 @@ export const Attempts: CollectionConfig = {
     },
     create: () => false,
     update: () => false,
-    delete: () => false,
+    delete: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
   },
   fields: [
     {
@@ -30,6 +30,13 @@ export const Attempts: CollectionConfig = {
     {
       name: 'playerName',
       type: 'text',
+      required: false,
+    },
+    {
+      name: 'sessionId',
+      type: 'text',
+      unique: true,
+      index: true,
       required: false,
     },
     {
