@@ -10,7 +10,7 @@ A personal friendship quiz web app built with Next.js, Payload CMS 3, and MongoD
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion-11.11.17-ff0055?logo=framer)
 ![Node](https://img.shields.io/badge/Node-%3E%3D18-339933?logo=node.js)
 
-Live demo: coming soon
+Live demo: [knowfahad.vercel.app](https://knowfahad.vercel.app)
 
 ---
 
