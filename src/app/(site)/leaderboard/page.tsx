@@ -9,6 +9,7 @@ type LeaderboardItem = {
   name: string
   scorePercent: number
   durationSeconds: number
+  isMe: boolean
 }
 
 function formatDuration(seconds: number): string {
@@ -55,41 +56,32 @@ export default function LeaderboardPage() {
   const [level, setLevel] = useState<'easy' | 'medium' | 'hard'>('easy')
   const [entries, setEntries] = useState<LeaderboardItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [currentUserName, setCurrentUserName] = useState<string | null>(null)
 
   useEffect(() => {
-    async function loadMe() {
-      try {
-        const res = await fetch('/api/users/me', { credentials: 'include' })
+    const controller = new AbortController()
+    setLoading(true)
+
+    fetch(`/api/quiz/leaderboard?level=${level}`, {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (res) => {
         if (res.ok) {
           const data = await res.json()
-          if (data?.user?.name) {
-            setCurrentUserName(data.user.name.trim())
-          }
+          setEntries(data.leaderboard || [])
         }
-      } catch {}
-    }
-    loadMe()
-  }, [])
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
 
-  const fetchLeaderboard = useCallback(async (lvl: 'easy' | 'medium' | 'hard') => {
-    setLoading(true)
-    try {
-      const res = await fetch(`/api/quiz/leaderboard?level=${lvl}`)
-      if (res.ok) {
-        const data = await res.json()
-        setEntries(data.leaderboard || [])
-      }
-    } catch {
-      // Failed to load
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchLeaderboard(level)
-  }, [level, fetchLeaderboard])
+    return () => controller.abort()
+  }, [level])
 
   return (
     <main
@@ -301,7 +293,7 @@ export default function LeaderboardPage() {
             {/* Table Rows */}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {entries.map((entry, idx) => {
-                const isCurrentUser = currentUserName && entry.name.toLowerCase() === currentUserName.toLowerCase()
+                const isCurrentUser = entry.isMe
                 const isZebra = idx % 2 === 1
 
                 return (

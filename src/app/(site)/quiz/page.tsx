@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import QuestionCard from '@/components/QuestionCard'
 import Result from '@/components/Result'
 import { GuessChoice } from '@/lib/quizSession'
+import { readError } from '@/lib/readError'
 
 type Level = 'easy' | 'medium' | 'hard'
 type Question = { id: string; question: string; options: string[] }
@@ -69,6 +69,15 @@ export default function QuizPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [lastMessageIndex, setLastMessageIndex] = useState<number>(-1)
+  const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimeoutRef.current) {
+        clearTimeout(transitionTimeoutRef.current)
+      }
+    }
+  }, [])
 
   // Verify authentication on mount and check if user has name
   useEffect(() => {
@@ -123,8 +132,7 @@ export default function QuizPage() {
         body: JSON.stringify({ name: trimmed }),
       })
       if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data?.errors?.[0]?.message || 'Failed to update name')
+        throw new Error(await readError(res, 'Failed to update name'))
       }
       setCurrentUser((prev) => (prev ? { ...prev, name: trimmed } : null))
       setState({ step: 'self_rating' })
@@ -156,8 +164,7 @@ export default function QuizPage() {
           return
         }
         if (!res.ok) {
-          const data = await res.json()
-          throw new Error(data?.error || 'Failed to start quiz')
+          throw new Error(await readError(res, 'Failed to start quiz'))
         }
         const data = await res.json()
         setState({
@@ -190,7 +197,7 @@ export default function QuizPage() {
   )
 
   const handleNextQuestion = useCallback(async () => {
-    if (state.step !== 'questions') return
+    if (state.step !== 'questions' || state.transitioning || loading) return
     const { current, questions, answers, level, guessChoice } = state
 
     if (current < questions.length - 1) {
@@ -203,7 +210,8 @@ export default function QuizPage() {
 
       setState({ ...state, transitioning: true, transitionMessage: randomMsg })
 
-      setTimeout(() => {
+      transitionTimeoutRef.current = setTimeout(() => {
+        transitionTimeoutRef.current = null
         setState((prev) => {
           if (prev.step !== 'questions') return prev
           return {
@@ -243,8 +251,7 @@ export default function QuizPage() {
       }
 
       if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data?.error || 'Failed to submit quiz')
+        throw new Error(await readError(res, 'Failed to submit quiz'))
       }
 
       const result = await res.json()

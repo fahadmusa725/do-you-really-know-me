@@ -93,7 +93,15 @@ export function generateShareCard(scorePercent: number, playerName: string = 'Pl
     c.stroke()
     c.fillStyle = PRIMARY
     c.font = `800 28px -apple-system, "Segoe UI", sans-serif`
-    c.fillText(playerName.toUpperCase(), 540, 279)
+    let displayPlayerName = (playerName || 'Player').trim().toUpperCase()
+    const maxBadgeTextWidth = 440
+    while (c.measureText(displayPlayerName).width > maxBadgeTextWidth && displayPlayerName.length > 1) {
+      displayPlayerName = displayPlayerName.slice(0, -1)
+    }
+    if (displayPlayerName !== (playerName || 'Player').trim().toUpperCase()) {
+      displayPlayerName = `${displayPlayerName.slice(0, -1)}...`
+    }
+    c.fillText(displayPlayerName, 540, 279)
 
     // Large Crimson Score Percentage
     c.fillStyle = PRIMARY
@@ -107,13 +115,16 @@ export function generateShareCard(scorePercent: number, playerName: string = 'Pl
     // Call to action
     c.fillStyle = TEXT
     c.font = `800 46px -apple-system, "Segoe UI", sans-serif`
-    c.fillText(`I scored ${scorePercent}% on the friendship test!`, 540, 720)
+    c.fillText(`I scored ${scorePercent}% on Fahad's quiz.`, 540, 720)
     c.fillStyle = MUTED
     c.font = `600 36px -apple-system, "Segoe UI", sans-serif`
-    c.fillText('Think you know me better? Come prove it.', 540, 790)
+    c.fillText('Think you can beat me?', 540, 790)
 
     // Footer Server Link
-    const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || window.location.origin
+    const serverUrl =
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : process.env.NEXT_PUBLIC_SERVER_URL || ''
     c.fillStyle = PRIMARY
     c.font = `700 28px -apple-system, "Segoe UI", sans-serif`
     c.fillText(serverUrl, 540, 930)

@@ -7,6 +7,7 @@ type LeaderboardItem = {
   name: string
   scorePercent: number
   durationSeconds: number
+  isMe: boolean
 }
 
 export async function GET(req: NextRequest) {
@@ -18,8 +19,9 @@ export async function GET(req: NextRequest) {
   }
 
   const payload = await getPayload({ config: configPromise })
+  const { user } = await payload.auth({ headers: req.headers })
+  const currentUserId = user ? String(user.id) : null
 
-  // Find all attempts for this level. Reads playerName directly from attempt without relying on populating user relation.
   const attemptsResult = await payload.find({
     collection: 'attempts',
     where: {
@@ -31,10 +33,9 @@ export async function GET(req: NextRequest) {
     overrideAccess: true,
   })
 
-  // Group by user, keep best attempt per user: highest scorePercent, then lowest durationSeconds
   const bestByUser = new Map<
     string,
-    { name: string; scorePercent: number; durationSeconds: number; createdAt: string }
+    { userId: string; name: string; scorePercent: number; durationSeconds: number }
   >()
 
   for (const doc of attemptsResult.docs) {
@@ -42,26 +43,22 @@ export async function GET(req: NextRequest) {
     if (!userRel) continue
 
     const userId = typeof userRel === 'object' && userRel !== null ? String(userRel.id) : String(userRel)
-    const rawPlayerName = typeof doc.playerName === 'string' && doc.playerName.trim() ? doc.playerName.trim() : 'Player'
+    const rawPlayerName =
+      typeof doc.playerName === 'string' && doc.playerName.trim() ? doc.playerName.trim() : 'Player'
 
     const scorePercent = typeof doc.scorePercent === 'number' ? doc.scorePercent : 0
     const durationSeconds = typeof doc.durationSeconds === 'number' ? doc.durationSeconds : 0
-    const createdAt = typeof doc.createdAt === 'string' ? doc.createdAt : ''
 
     const existing = bestByUser.get(userId)
-    if (!existing) {
-      bestByUser.set(userId, { name: rawPlayerName, scorePercent, durationSeconds, createdAt })
-    } else {
-      if (
-        scorePercent > existing.scorePercent ||
-        (scorePercent === existing.scorePercent && durationSeconds < existing.durationSeconds)
-      ) {
-        bestByUser.set(userId, { name: rawPlayerName, scorePercent, durationSeconds, createdAt })
-      }
+    if (
+      !existing ||
+      scorePercent > existing.scorePercent ||
+      (scorePercent === existing.scorePercent && durationSeconds < existing.durationSeconds)
+    ) {
+      bestByUser.set(userId, { userId, name: rawPlayerName, scorePercent, durationSeconds })
     }
   }
 
-  // Convert to array and sort: scorePercent DESC, durationSeconds ASC
   const sorted = Array.from(bestByUser.values()).sort((a, b) => {
     if (b.scorePercent !== a.scorePercent) {
       return b.scorePercent - a.scorePercent
@@ -69,13 +66,21 @@ export async function GET(req: NextRequest) {
     return a.durationSeconds - b.durationSeconds
   })
 
-  // Take top 50, assign rank, omit all sensitive information (no emails, no userIds, no answers)
   const leaderboard: LeaderboardItem[] = sorted.slice(0, 50).map((item, index) => ({
     rank: index + 1,
     name: item.name,
     scorePercent: item.scorePercent,
     durationSeconds: item.durationSeconds,
+    isMe: currentUserId !== null && item.userId === currentUserId,
   }))
 
-  return Response.json({ leaderboard })
+  const headers = new Headers({
+    'Content-Type': 'application/json',
+    Vary: 'Cookie',
+    'Cache-Control': currentUserId
+      ? 'private, no-store'
+      : 'public, s-maxage=30, stale-while-revalidate=60',
+  })
+
+  return new Response(JSON.stringify({ leaderboard }), { status: 200, headers })
 }

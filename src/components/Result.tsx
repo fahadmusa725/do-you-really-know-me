@@ -63,6 +63,7 @@ export default function Result({
   useEffect(() => {
     const duration = 1500
     const start = performance.now()
+    let rafId = 0
 
     function step(now: number) {
       const elapsed = now - start
@@ -71,20 +72,22 @@ export default function Result({
       setDisplayScore(Math.round(eased * scorePercent))
 
       if (progress < 1) {
-        requestAnimationFrame(step)
+        rafId = requestAnimationFrame(step)
       } else {
         setDisplayScore(scorePercent)
         setCountFinished(true)
       }
     }
 
-    requestAnimationFrame(step)
+    rafId = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(rafId)
   }, [scorePercent])
 
   // Confetti and sound
   useEffect(() => {
     if (!countFinished || celebrationTriggeredRef.current) return
     celebrationTriggeredRef.current = true
+    let confettiRafId = 0
 
     if (scorePercent < 20) {
       try {
@@ -96,7 +99,6 @@ export default function Result({
     if (scorePercent > 90) {
       const duration = 3500
       const end = Date.now() + duration
-      // Crimson, white and gold palette
       const palette = ['#A3123F', '#7A0C2E', '#F7C9D6', '#FFFFFF', '#D97706', '#F59E0B', '#FDEBF0']
 
       const frame = () => {
@@ -121,9 +123,15 @@ export default function Result({
           origin: { x: 0.5, y: 0.6 },
           colors: palette,
         })
-        if (Date.now() < end) requestAnimationFrame(frame)
+        if (Date.now() < end) {
+          confettiRafId = requestAnimationFrame(frame)
+        }
       }
-      frame()
+      confettiRafId = requestAnimationFrame(frame)
+    }
+
+    return () => {
+      if (confettiRafId) cancelAnimationFrame(confettiRafId)
     }
   }, [countFinished, scorePercent])
 

@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
+import { readError } from '@/lib/readError'
 
 type Mode = 'login' | 'signup'
 
@@ -34,8 +35,8 @@ export default function AuthPage() {
       return
     }
 
-    if (!password || password.length < 4) {
-      setError('Password must be at least 4 characters.')
+    if (!password || password.length < 8) {
+      setError('Password must be at least 8 characters.')
       return
     }
 
@@ -52,8 +53,7 @@ export default function AuthPage() {
           }),
         })
         if (!res.ok) {
-          const data = await res.json()
-          throw new Error(data?.errors?.[0]?.message || 'Sign up failed')
+          throw new Error(await readError(res, 'Sign up failed'))
         }
       }
 
@@ -64,8 +64,7 @@ export default function AuthPage() {
         body: JSON.stringify({ email: email.trim(), password }),
       })
       if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data?.errors?.[0]?.message || 'Login failed')
+        throw new Error(await readError(res, 'Login failed'))
       }
 
       router.push('/quiz')
@@ -370,6 +369,15 @@ export default function AuthPage() {
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
+            <p
+              style={{
+                fontSize: '0.78rem',
+                color: 'var(--muted)',
+                marginTop: '0.35rem',
+              }}
+            >
+              At least 8 characters
+            </p>
           </div>
 
           <motion.button
