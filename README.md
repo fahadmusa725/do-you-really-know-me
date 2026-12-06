@@ -85,7 +85,7 @@ Screenshots show seeded demo data from the seed script.
    ```
    - `DATABASE_URI`: MongoDB connection string.
    - `PAYLOAD_SECRET`: Secret key for Payload auth and session signing (generate with `openssl rand -hex 32`).
-   - `NEXT_PUBLIC_SERVER_URL`: Public URL of the app (no trailing slash), used by the share card and share link.
+   - `NEXT_PUBLIC_SERVER_URL`: Public URL of the app (no trailing slash), used as a fallback for the share link when `window` is unavailable (in the browser, `window.location.origin` is used).
 
 3. Start the development server:
    ```bash
@@ -96,7 +96,7 @@ Screenshots show seeded demo data from the seed script.
    ```bash
    npm run seed
    ```
-   Warning: `npm run seed` deletes all existing questions before inserting sample data. Do not run it after editing your real questions.
+   Warning: `npm run seed` refuses to run if questions already exist or if `NODE_ENV=production`. To overwrite existing questions, pass `--force` (`npm run seed -- --force`). Do not run it after editing your real questions.
 
 5. Create the first admin account at `http://localhost:3000/admin/create-first-user`.
 

@@ -115,10 +115,23 @@ const questions = [
 ]
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Refusing to run seed script in production.')
+    process.exit(1)
+  }
+
+  const force = process.argv.includes('--force')
   const payload = await getPayload({ config: configPromise })
 
-  console.log('Clearing existing questions...')
   const existing = await payload.find({ collection: 'questions', limit: 100, overrideAccess: true })
+  if (existing.docs.length > 0 && !force) {
+    console.error(
+      `Found ${existing.docs.length} existing questions. Aborting to prevent data loss. Re-run with --force to overwrite.`
+    )
+    process.exit(1)
+  }
+
+  console.log('Clearing existing questions...')
   await Promise.all(
     existing.docs.map((q) =>
       payload.delete({ collection: 'questions', id: q.id, overrideAccess: true }),
