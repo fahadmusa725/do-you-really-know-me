@@ -137,8 +137,17 @@ export async function POST(req: NextRequest) {
   const wrongCount = expectedCount - correctCount
   const scorePercent = Math.round((correctCount / expectedCount) * 100)
 
-  // Determine playerName: from authenticated user record
-  const playerName = typeof user.name === 'string' && user.name.trim() ? user.name.trim() : 'Player'
+  // Fetch fresh user record so playerName reflects any recent PATCH /api/users/{id}
+  const freshUser = await payload.findByID({
+    collection: 'users',
+    id: user.id,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const playerName =
+    typeof freshUser?.name === 'string' && freshUser.name.trim()
+      ? freshUser.name.trim()
+      : 'Player'
 
   // Record attempt in database
   await payload.create({

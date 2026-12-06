@@ -13,7 +13,6 @@ type Question = { id: string; question: string; options: string[] }
 
 type QuizState =
   | { step: 'name_prompt' }
-  | { step: 'welcome' }
   | { step: 'self_rating' }
   | { step: 'level'; guessChoice: GuessChoice }
   | {
@@ -62,7 +61,7 @@ const SELF_RATINGS: Array<{ label: string; value: GuessChoice; desc: string }> =
 export default function QuizPage() {
   const router = useRouter()
   const [currentUser, setCurrentUser] = useState<{ id: string; name?: string } | null>(null)
-  const [state, setState] = useState<QuizState>({ step: 'welcome' })
+  const [state, setState] = useState<QuizState>({ step: 'name_prompt' })
   const [nameInput, setNameInput] = useState('')
   const [nameError, setNameError] = useState('')
   const [nameLoading, setNameLoading] = useState(false)
@@ -83,8 +82,8 @@ export default function QuizPage() {
         const data = await res.json()
         if (data && data.user) {
           setCurrentUser(data.user)
-          if (!data.user.name || typeof data.user.name !== 'string' || !data.user.name.trim()) {
-            setState({ step: 'name_prompt' })
+          if (typeof data.user.name === 'string' && data.user.name.trim()) {
+            setNameInput(data.user.name.trim())
           }
         } else {
           router.replace('/')
@@ -109,6 +108,12 @@ export default function QuizPage() {
       return
     }
 
+    const existingName = (currentUser?.name || '').trim()
+    if (trimmed === existingName) {
+      setState({ step: 'self_rating' })
+      return
+    }
+
     setNameLoading(true)
     try {
       const res = await fetch(`/api/users/${currentUser.id}`, {
@@ -122,17 +127,13 @@ export default function QuizPage() {
         throw new Error(data?.errors?.[0]?.message || 'Failed to update name')
       }
       setCurrentUser((prev) => (prev ? { ...prev, name: trimmed } : null))
-      setState({ step: 'welcome' })
+      setState({ step: 'self_rating' })
     } catch (err: unknown) {
       setNameError(err instanceof Error ? err.message : 'Failed to update name')
     } finally {
       setNameLoading(false)
     }
   }, [nameInput, currentUser])
-
-  const handleStartPlay = useCallback(() => {
-    setState({ step: 'self_rating' })
-  }, [])
 
   const handleSelfRatingNext = useCallback(() => {
     if (!selectedGuess) return
@@ -266,8 +267,11 @@ export default function QuizPage() {
 
   const handleRetry = useCallback(() => {
     setSelectedGuess(null)
-    setState({ step: 'welcome' })
+    setState({ step: 'name_prompt' })
   }, [])
+
+  const trimmedName = nameInput.trim()
+  const isNameValid = trimmedName.length >= 2 && trimmedName.length <= 24
 
   return (
     <main
@@ -403,109 +407,31 @@ export default function QuizPage() {
               <motion.button
                 type="button"
                 onClick={handleSaveName}
-                disabled={nameLoading}
-                whileHover={{ scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }}
-                whileTap={{ scale: 0.99 }}
+                disabled={nameLoading || !isNameValid}
+                whileHover={
+                  !nameLoading && isNameValid
+                    ? { scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }
+                    : {}
+                }
+                whileTap={!nameLoading && isNameValid ? { scale: 0.99 } : {}}
                 style={{
                   width: '100%',
                   minHeight: '54px',
-                  backgroundColor: 'var(--primary)',
-                  color: '#FFFFFF',
+                  backgroundColor:
+                    !nameLoading && isNameValid ? 'var(--primary)' : 'rgba(163, 18, 63, 0.2)',
+                  color: !nameLoading && isNameValid ? '#FFFFFF' : 'var(--muted)',
                   border: 'none',
                   borderRadius: '9999px',
                   fontSize: '1.05rem',
                   fontWeight: 700,
-                  cursor: nameLoading ? 'not-allowed' : 'pointer',
-                  boxShadow: '0 4px 18px rgba(163, 18, 63, 0.25)',
+                  cursor: nameLoading || !isNameValid ? 'not-allowed' : 'pointer',
+                  boxShadow:
+                    !nameLoading && isNameValid ? '0 4px 18px rgba(163, 18, 63, 0.25)' : 'none',
                 }}
               >
                 {nameLoading ? 'Saving...' : 'Continue'}
               </motion.button>
             </div>
-          </motion.div>
-        )}
-
-        {/* STEP 1: WELCOME SCREEN */}
-        {state.step === 'welcome' && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            style={{
-              width: '100%',
-              backgroundColor: 'var(--card)',
-              border: '1px solid var(--border)',
-              borderRadius: '28px',
-              padding: '3.5rem 2.5rem',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              textAlign: 'center',
-              boxShadow: '0 24px 50px rgba(122, 12, 46, 0.08)',
-            }}
-          >
-            <h1
-              style={{
-                fontSize: 'clamp(2.5rem, 6vw, 3.5rem)',
-                fontWeight: 800,
-                color: 'var(--text)',
-                lineHeight: 1.15,
-                letterSpacing: '-0.02em',
-                marginBottom: '1rem',
-              }}
-            >
-              Think You <span style={{ color: 'var(--primary)' }}>Know</span> Me?
-            </h1>
-
-            <p
-              style={{
-                fontSize: 'clamp(1.05rem, 2.5vw, 1.25rem)',
-                color: 'var(--muted)',
-                lineHeight: 1.6,
-                marginBottom: '2.5rem',
-                maxWidth: '460px',
-              }}
-            >
-              Let&apos;s find out how well you actually know me! Test your knowledge and climb the leaderboard.
-            </p>
-
-            <motion.button
-              type="button"
-              onClick={handleStartPlay}
-              whileHover={{ scale: 1.02, boxShadow: '0 8px 28px rgba(163, 18, 63, 0.4)' }}
-              whileTap={{ scale: 0.98 }}
-              style={{
-                width: '100%',
-                maxWidth: '380px',
-                minHeight: '58px',
-                backgroundColor: 'var(--primary)',
-                color: '#FFFFFF',
-                border: 'none',
-                borderRadius: '9999px',
-                fontSize: '1.2rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 20px rgba(163, 18, 63, 0.28)',
-              }}
-            >
-              Let&apos;s Play
-            </motion.button>
-
-            <Link
-              href="/leaderboard"
-              style={{
-                marginTop: '1.75rem',
-                fontSize: '0.95rem',
-                fontWeight: 700,
-                color: 'var(--primary)',
-                textDecoration: 'none',
-              }}
-            >
-              View Leaderboard →
-            </Link>
           </motion.div>
         )}
 
