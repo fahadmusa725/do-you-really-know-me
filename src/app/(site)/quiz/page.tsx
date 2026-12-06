@@ -76,7 +76,7 @@ export default function QuizPage() {
       try {
         const res = await fetch('/api/users/me', { credentials: 'include' })
         if (!res.ok) {
-          router.replace('/')
+          router.replace('/auth')
           return
         }
         const data = await res.json()
@@ -86,10 +86,10 @@ export default function QuizPage() {
             setNameInput(data.user.name.trim())
           }
         } else {
-          router.replace('/')
+          router.replace('/auth')
         }
       } catch {
-        router.replace('/')
+        router.replace('/auth')
       }
     }
     checkAuth()

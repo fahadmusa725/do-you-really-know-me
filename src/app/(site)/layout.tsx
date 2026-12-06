@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Sora } from 'next/font/google'
+import UserMenu from '@/components/UserMenu'
 import '../globals.css'
 
 const sora = Sora({
@@ -18,6 +19,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={sora.variable}>
       <body className="site-body">
+        <UserMenu />
         <div className="site-content">{children}</div>
       </body>
     </html>
