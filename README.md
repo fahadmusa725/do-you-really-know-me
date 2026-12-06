@@ -12,21 +12,21 @@
 
 ## Overview
 
-A personal quiz web app where your friends test how well they know you. Users experience a full-screen masked-to-unmasked character loader, sign in or sign up, self-rate their confidence, choose a difficulty level, answer 10 to 20 questions, and view their result with an animated score count-up, confetti, a canvas share card, and a live leaderboard.
+A personal quiz web app where your friends test how well they know you. Users see a once-per-session animated loader, land on the welcome screen, sign in or sign up on `/auth`, self-rate their confidence, choose a difficulty level, answer 10 to 20 questions, and view their result with an animated score count-up, confetti, a canvas share card, and a live leaderboard.
 
 ---
 
 ## Features
 
 - **Light crimson theme** — warm `#FFF7F9` background, `#FFFFFF` rounded cards (20–28 px), `#A3123F` crimson and `#7A0C2E` maroon primary colors, blush `#FDEBF0` accents, curved crimson wave shapes in bottom corners and faint wave top right; Sora font via `next/font/google`
-- **Maskman loader state machine** — 4 distinct animation phases (`masked` -> `unmasked` -> `exit` -> `form`) waiting for both images to load, crossfading without layout jumps, using `mix-blend-mode: multiply` on light background, advancing strictly via `onExitComplete` before revealing the auth card
-- **Auth card on landing** — login / sign-up pill toggle on the same page with floating labels, show/hide password, inline validation, and a crimson pill submit button
-- **Welcome screen** — engaging intro with a large bold heading (crimson highlighted word) and a Leaderboard shortcut link
-- **Name prompt** — users who have no stored name are prompted with a "What should we call you?" step before the welcome screen; the name is saved to their user record
+- **Session loader** — 1.6s full-screen loader shown once per session with pulsing question mark card, word fade-in, and crimson progress bar
+- **Landing page** — single-viewport hero with staggered entrance, three feature chips, inline SVG illustration, "Let's Play" and "View Leaderboard" buttons
+- **Dedicated `/auth` page** — login / sign-up pill toggle with floating labels, show/hide password, inline validation, and required display name on sign up
+- **Name prompt** — users without a stored name are prompted with "What should we call you?" before the welcome screen; saved to their user record
 - **Self-rating step** — four pill cards with solid crimson selected state, mapped server-side to compare against the final score
 - **Difficulty selection** — three hover-lift cards with crimson accent icons: Easy (10 Qs), Medium (15 Qs), Hard (all 20)
 - **Animated question flow** — white pill options with lettered circles (A, B, C, D); selected option turns solid crimson with white text and a tick mark; crimson progress bar on blush track
-- **Between-question messages** — 12 specific rotating messages shown for 1800 ms each, never consecutive repeats, no hints of correctness; no delay on the final question
+- **Between-question messages** — 12 rotating messages shown for 1800 ms each, never consecutive repeats, no hints of correctness; no delay on the final question
 - **Secret answer security** — `correctIndex` is strictly server-side only, never sent to the browser or public APIs
 - **Tamper-proof duration** — HMAC-SHA256 signed session cookie tracks `startedAt`; impossibly fast submissions are rejected
 - **Result screen** — large crimson count-up score with eased animation, inline SVG trophy, total / correct / incorrect stats, self-rating comparison, crimson, white, and gold confetti for scores above 90%, laugh audio for scores below 20%
@@ -42,8 +42,8 @@ A personal quiz web app where your friends test how well they know you. Users ex
 
 <table>
   <tr>
-    <td align="center"><b>Landing (mask)</b></td>
-    <td align="center"><b>Quiz (question)</b></td>
+    <td align="center"><b>Landing</b></td>
+    <td align="center"><b>Quiz</b></td>
     <td align="center"><b>Result</b></td>
   </tr>
   <tr>
@@ -53,13 +53,13 @@ A personal quiz web app where your friends test how well they know you. Users ex
   </tr>
   <tr>
     <td align="center"><b>Leaderboard</b></td>
-    <td align="center"><b>Admin panel</b></td>
-    <td align="center"><b>Share card</b></td>
+    <td align="center"><b>Admin</b></td>
+    <td align="center"><b>Phone view</b></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/leaderboard.png" alt="Leaderboard" width="260"/></td>
     <td><img src="docs/screenshots/admin.png" alt="Payload admin" width="260"/></td>
-    <td><img src="docs/screenshots/share-card.png" alt="Share card" width="260"/></td>
+    <td><img src="docs/screenshots/phone.png" alt="Phone view" width="260"/></td>
   </tr>
 </table>
 
@@ -103,6 +103,8 @@ npm run dev
 # 4. (Optional) Seed 20 questions
 npm run seed
 ```
+
+Note: The share card and share link use `NEXT_PUBLIC_SERVER_URL` from `.env` (falling back to `window.location.origin` in the browser).
 
 The app runs at `http://localhost:3000`.  
 The Payload admin panel is at `http://localhost:3000/admin`.
