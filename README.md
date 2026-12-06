@@ -1,44 +1,44 @@
 # Do You Really Know Me
 
-![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
-![Payload CMS](https://img.shields.io/badge/Payload_CMS-3-blueviolet)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript)
-![MongoDB](https://img.shields.io/badge/MongoDB-latest-47A248?logo=mongodb)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-11-ff0055?logo=framer)
+A personal friendship quiz web app built with Next.js, Payload CMS 3, and MongoDB.
 
-**Live demo:** _https://your-deployment-url-here.com_
+![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black?logo=next.js)
+![React](https://img.shields.io/badge/React-19.0.0-61DAFB?logo=react)
+![Payload CMS](https://img.shields.io/badge/Payload_CMS-3.94.2-A3123F)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7.2-3178C6?logo=typescript)
+![Framer Motion](https://img.shields.io/badge/Framer_Motion-11.11.17-ff0055?logo=framer)
+![Node](https://img.shields.io/badge/Node-%3E%3D18-339933?logo=node.js)
+
+Live demo: coming soon
 
 ---
 
 ## Overview
 
-A personal quiz web app where your friends test how well they know you. Users see a once-per-session animated loader, land on the welcome screen, sign in or sign up on `/auth`, self-rate their confidence, choose a difficulty level, answer 10 to 20 questions, and view their result with an animated score count-up, confetti, a canvas share card, and a live leaderboard.
+Do You Really Know Me is a personal quiz app where friends test how well they know you. Players sign up or log in, enter their display name, rate how well they think they know you, choose a difficulty level, and answer questions without seeing right or wrong feedback along the way. At the end, the server calculates their score, compares it against their self-rating, and ranks their best attempt on the leaderboard.
 
 ---
 
 ## Features
 
-- **Light crimson theme** — warm `#FFF7F9` background, `#FFFFFF` rounded cards (20–28 px), `#A3123F` crimson and `#7A0C2E` maroon primary colors, blush `#FDEBF0` accents, curved crimson wave shapes in bottom corners and faint wave top right; Sora font via `next/font/google`
-- **Session loader** — 1.6s full-screen loader shown once per session with pulsing question mark card, word fade-in, and crimson progress bar
-- **Landing page** — single-viewport hero with staggered entrance, three feature chips, inline SVG illustration, "Let's Play" and "View Leaderboard" buttons
-- **Dedicated `/auth` page** — login / sign-up pill toggle with floating labels, show/hide password, inline validation, and required display name on sign up
-- **Name prompt** — users without a stored name are prompted with "What should we call you?" before the welcome screen; saved to their user record
-- **Self-rating step** — four pill cards with solid crimson selected state, mapped server-side to compare against the final score
-- **Difficulty selection** — three hover-lift cards with crimson accent icons: Easy (10 Qs), Medium (15 Qs), Hard (all 20)
-- **Animated question flow** — white pill options with lettered circles (A, B, C, D); selected option turns solid crimson with white text and a tick mark; crimson progress bar on blush track
-- **Between-question messages** — 12 rotating messages shown for 1800 ms each, never consecutive repeats, no hints of correctness; no delay on the final question
-- **Secret answer security** — `correctIndex` is strictly server-side only, never sent to the browser or public APIs
-- **Tamper-proof duration** — HMAC-SHA256 signed session cookie tracks `startedAt`; impossibly fast submissions are rejected
-- **Result screen** — large crimson count-up score with eased animation, inline SVG trophy, total / correct / incorrect stats, self-rating comparison, crimson, white, and gold confetti for scores above 90%, laugh audio for scores below 20%
-- **Canvas share card** — 1080×1080 light crimson card with decorative wave accents, player name badge, score percentage; `navigator.share` with PNG download + clipboard fallback
-- **Leaderboard** — trophy SVG title, pill level tabs, single white rounded card with full ranked table (ranks 1–50) with gold, silver, bronze medals for top 3, zebra rows, and current user row highlight; names from `Attempt.playerName` only
-- **Role-based admin** — Payload admin at `/admin` restricted to `role: "admin"`; `/admin` styling is completely unaffected by site theme changes
+- **Loader and Landing Page**: Once-per-session animated loader followed by a single-viewport landing page with feature chips, inline SVG illustration, and quick links to play or view the leaderboard.
+- **Authentication and Name Step**: Dedicated `/auth` page with login/sign-up toggle, show/hide password, and inline validation, plus an editable `"What should we call you?"` step before each quiz.
+- **Self-Rating Step**: Four selectable confidence levels compared against the player's actual score on the result screen.
+- **Difficulty Levels**: Easy (10 questions), Medium (15 questions), and Hard (all 20 questions) picked randomly from the 20 stored questions.
+- **Secret Answers**: `correctIndex` never leaves the server; scores are calculated server-side in `/api/quiz/submit` with no per-question right or wrong feedback.
+- **Tamper-Proof Completion Time**: Server-signed `httpOnly` cookie (`quiz_session`) tracks start time and rejects impossibly fast submissions.
+- **Result Screen**: Animated percentage count-up, inline SVG trophy, total/correct/incorrect stats, self-rating comparison, personalized messages, laugh audio below 20%, and crimson/white/gold confetti above 90%.
+- **Canvas Share Card**: 1080x1080 PNG result card generated via HTML5 Canvas with native `navigator.share` or download and clipboard fallback.
+- **Leaderboard**: Per-level ranked table (`/leaderboard`) showing each player's best attempt sorted by highest score then fastest time (`mm:ss`).
+- **User Menu**: Fixed top-right menu for logged-in users with leaderboard link and logout.
+- **Payload Admin Panel**: Styled in the same light crimson theme at `/admin` with role-based access (`role: "admin"` required) so questions can be managed without code changes.
 
 ---
 
 ## Screenshots
 
-> Screenshots show seeded demo data from the seed script.
+Screenshots show seeded demo data from the seed script.
 
 <table>
   <tr>
@@ -65,52 +65,69 @@ A personal quiz web app where your friends test how well they know you. Users se
 
 ---
 
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 16 (App Router) |
-| CMS / API | Payload CMS 3 |
-| Database | MongoDB (via `@payloadcms/db-mongodb`) |
-| Language | TypeScript 5 |
-| Animations | Framer Motion 11 |
-| Font | Sora via `next/font/google` |
-| Effects | canvas-confetti & HTML5 Canvas API |
-| Styling | Light crimson CSS variables, scoped to `(site)` route group |
-
----
-
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+
-- Running MongoDB instance
+- Node.js 18+ (from `package.json` `engines.node`)
+- MongoDB Atlas cluster (or local MongoDB instance)
 
 ### Setup
 
-```bash
-# 1. Install dependencies
-npm install
+1. Clone the repository and install dependencies:
+   ```bash
+   npm install
+   ```
 
-# 2. Copy env template and fill in values
-cp .env.example .env
-# Set DATABASE_URI, PAYLOAD_SECRET, NEXT_PUBLIC_SERVER_URL
+2. Copy `.env.example` to `.env` and fill in the values:
+   ```bash
+   cp .env.example .env
+   ```
+   - `DATABASE_URI`: MongoDB connection string.
+   - `PAYLOAD_SECRET`: Secret key for Payload auth and session signing (generate with `openssl rand -hex 32`).
+   - `NEXT_PUBLIC_SERVER_URL`: Public URL of the app (no trailing slash), used by the share card and share link.
 
-# 3. Run development server
-npm run dev
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-# 4. (Optional) Seed 20 questions
-npm run seed
-```
+4. (Optional) Seed 20 sample questions:
+   ```bash
+   npm run seed
+   ```
+   Warning: `npm run seed` deletes all existing questions before inserting sample data. Do not run it after editing your real questions.
 
-Note: The share card and share link use `NEXT_PUBLIC_SERVER_URL` from `.env` (falling back to `window.location.origin` in the browser).
+5. Create the first admin account at `http://localhost:3000/admin/create-first-user`.
 
-The app runs at `http://localhost:3000`.  
-The Payload admin panel is at `http://localhost:3000/admin`.
+Note: Do not run `npx payload generate:importmap` on an older Node version with the known `undici` `Illegal constructor` crash; update Node instead.
 
 ---
 
-## License
+## Project Structure
 
-MIT
+```text
+src/
+  app/
+    (payload)/        Payload admin routes, layout, custom.css, importMap.js
+    (site)/           Public site routes (/, /auth, /quiz, /leaderboard)
+    api/quiz/         Quiz API routes (start, submit, leaderboard)
+  collections/        Payload collections (Users, Questions, Attempts)
+  components/         UI and admin components
+  lib/                Session signing and canvas share card generator
+  payload.config.ts   Payload CMS configuration
+  seed.ts             Question seed script
+```
+
+---
+
+## Security Notes
+
+- **Secret Answers**: `correctIndex` is excluded from all public APIs and client payloads; scoring runs strictly on the server.
+- **Access Control**: Only `role: "admin"` users can access `/admin` or create/update/delete questions; public sign-up always assigns `role: "user"`.
+- **Server-Side Timing**: Quiz duration is computed from a server-signed `httpOnly` cookie (`quiz_session`).
+- **Environment Secrets**: `.env` is listed in `.gitignore` and never committed.
+
+---
+
+Made by Fahad Musa
