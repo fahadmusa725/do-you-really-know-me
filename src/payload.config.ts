@@ -14,6 +14,23 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    theme: 'light',
+    meta: {
+      titleSuffix: '- Do You Really Know Me',
+    },
+    avatar: {
+      Component: '@/components/AdminAvatar#AdminAvatar',
+    },
+    components: {
+      graphics: {
+        Logo: '@/components/AdminGraphics#AdminLogo',
+        Icon: '@/components/AdminGraphics#AdminIcon',
+      },
+      logout: {
+        Button: '@/components/AdminLogoutButton#AdminLogoutButton',
+      },
+      afterLogin: ['@/components/AdminPasswordToggle#AdminPasswordToggle'],
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },

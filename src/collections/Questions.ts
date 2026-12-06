@@ -4,6 +4,7 @@ export const Questions: CollectionConfig = {
   slug: 'questions',
   admin: {
     useAsTitle: 'question',
+    defaultColumns: ['question', 'createdAt'],
   },
   access: {
     read: () => true,

@@ -2,6 +2,10 @@ import type { CollectionConfig } from 'payload'
 
 export const Attempts: CollectionConfig = {
   slug: 'attempts',
+  admin: {
+    useAsTitle: 'playerName',
+    defaultColumns: ['playerName', 'level', 'scorePercent', 'durationSeconds', 'guessChoice', 'createdAt'],
+  },
   access: {
     read: ({ req: { user } }) => {
       if (!user) return false

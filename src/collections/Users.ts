@@ -5,6 +5,7 @@ export const Users: CollectionConfig = {
   auth: true,
   admin: {
     useAsTitle: 'name',
+    defaultColumns: ['name', 'email', 'role', 'createdAt'],
   },
   access: {
     admin: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
