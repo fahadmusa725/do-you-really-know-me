@@ -1,32 +1,56 @@
 'use client'
 
-import { useState, useCallback, useEffect, useRef } from 'react'
-import Image from 'next/image'
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
-type Mode = 'login' | 'signup'
-type Phase = 'waiting_images' | 'masked' | 'unmasked' | 'exit' | 'form'
+const LOADER_WORDS = ['Do', 'You', 'Really', 'Know', 'Me?']
 
 export default function HomePage() {
   const router = useRouter()
   const shouldReduceMotion = useReducedMotion()
 
-  const [phase, setPhase] = useState<Phase>('waiting_images')
-  const [maskedLoaded, setMaskedLoaded] = useState(false)
-  const [unmaskedLoaded, setUnmaskedLoaded] = useState(false)
-  const [hasImageError, setHasImageError] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [showLoader, setShowLoader] = useState(false)
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
 
-  // Auth form state
-  const [mode, setMode] = useState<Mode>('login')
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    setMounted(true)
 
-  // Check if user is already logged in
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    let alreadyShown = false
+    try {
+      alreadyShown = sessionStorage.getItem('quiz_loader_shown') === '1'
+    } catch {
+      alreadyShown = true
+    }
+
+    if (!alreadyShown && !reducedMotion) {
+      setShowLoader(true)
+
+      const finish = () => {
+        setShowLoader(false)
+        try {
+          sessionStorage.setItem('quiz_loader_shown', '1')
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
+      const timer = setTimeout(finish, 1600)
+      const fallback = setTimeout(finish, 3000)
+
+      return () => {
+        clearTimeout(timer)
+        clearTimeout(fallback)
+      }
+    }
+  }, [])
+
   useEffect(() => {
     async function checkAuth() {
       try {
@@ -34,522 +58,476 @@ export default function HomePage() {
         if (res.ok) {
           const data = await res.json()
           if (data && data.user) {
-            router.replace('/quiz')
+            setIsLoggedIn(true)
           }
         }
       } catch {
-        // Not logged in or network error, proceed normally
+        // Not logged in
       }
     }
     checkAuth()
-  }, [router])
+  }, [])
 
-  // Handle immediate bypass for reduced-motion or image error
-  useEffect(() => {
-    if (shouldReduceMotion || hasImageError) {
-      setPhase('form')
-    }
-  }, [shouldReduceMotion, hasImageError])
-
-  // 3s fallback timer if images stall
-  useEffect(() => {
-    if (phase === 'waiting_images' && !shouldReduceMotion && !hasImageError) {
-      const fallbackTimer = setTimeout(() => {
-        setPhase('form')
-      }, 3000)
-      return () => clearTimeout(fallbackTimer)
-    }
-  }, [phase, shouldReduceMotion, hasImageError])
-
-  // Trigger phase 1: masked once both images are ready
-  useEffect(() => {
-    if (phase === 'waiting_images' && maskedLoaded && unmaskedLoaded && !shouldReduceMotion && !hasImageError) {
-      setPhase('masked')
-    }
-  }, [phase, maskedLoaded, unmaskedLoaded, shouldReduceMotion, hasImageError])
-
-  // State machine sequence timers
-  useEffect(() => {
-    if (phase === 'masked') {
-      // 1.2s hold on masked
-      const t1 = setTimeout(() => {
-        setPhase('unmasked')
-      }, 1200)
-      return () => clearTimeout(t1)
-    }
-
-    if (phase === 'unmasked') {
-      // 0.9s crossfade + 0.9s hold before starting exit
-      const t2 = setTimeout(() => {
-        setPhase('exit')
-      }, 1800)
-      return () => clearTimeout(t2)
-    }
-  }, [phase])
-
-  const submit = useCallback(async () => {
-    setError('')
-
-    if (mode === 'signup') {
-      const trimmedName = name.trim()
-      if (trimmedName.length < 2 || trimmedName.length > 24) {
-        setError('Name must be between 2 and 24 characters.')
-        return
-      }
-    }
-
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.')
-      return
-    }
-
-    if (!password || password.length < 4) {
-      setError('Password must be at least 4 characters.')
-      return
-    }
-
-    setLoading(true)
-    try {
-      if (mode === 'signup') {
-        const res = await fetch('/api/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: name.trim(),
-            email: email.trim(),
-            password,
-          }),
-        })
-        if (!res.ok) {
-          const data = await res.json()
-          throw new Error(data?.errors?.[0]?.message || 'Sign up failed')
-        }
-      }
-
-      const res = await fetch('/api/users/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email: email.trim(), password }),
-      })
-      if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data?.errors?.[0]?.message || 'Login failed')
-      }
-
-      router.push('/quiz')
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong')
-    } finally {
-      setLoading(false)
-    }
-  }, [mode, name, email, password, router])
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        submit()
-      }
-    },
-    [submit]
-  )
-
-  const showCharacter = phase === 'waiting_images' || phase === 'masked' || phase === 'unmasked' || phase === 'exit'
+  const handlePlayClick = () => {
+    router.push(isLoggedIn ? '/quiz' : '/auth')
+  }
 
   return (
-    <main
-      style={{
-        height: '100vh',
-        width: '100vw',
-        overflow: 'hidden',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'var(--bg)',
-        position: 'relative',
-        boxSizing: 'border-box',
-        padding: '1.5rem',
-      }}
-    >
-      <AnimatePresence
-        mode="wait"
-        onExitComplete={() => {
-          // Advance strictly via onExitComplete when character finishes exiting
-          if (phase === 'exit') {
-            setPhase('form')
+    <main className="landing-main">
+      <style>{`
+        .landing-main {
+          min-height: 100vh;
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 2rem 1.5rem;
+          position: relative;
+          box-sizing: border-box;
+        }
+        @media (min-width: 900px) {
+          .landing-main {
+            height: 100vh;
+            overflow: hidden;
           }
-        }}
-      >
-        {showCharacter && phase !== 'exit' ? (
-          <motion.div
-            key="character-loader-box"
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.88, y: 16 }}
-            transition={{ duration: 0.55, ease: 'easeInOut' }}
-            style={{
-              position: 'relative',
-              width: '100%',
-              maxWidth: '380px',
-              height: '45vh',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {/* Masked image */}
-            <motion.div
-              animate={{
-                opacity: phase === 'waiting_images' || phase === 'masked' ? 1 : 0,
-              }}
-              transition={{ duration: 0.9, ease: 'easeInOut' }}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                mixBlendMode: 'multiply',
-              }}
-            >
-              <Image
-                src="/images/masked.png"
-                alt="Masked character"
-                width={360}
-                height={360}
-                priority
-                onLoad={() => setMaskedLoaded(true)}
-                onError={() => setHasImageError(true)}
-                style={{
-                  maxHeight: '100%',
-                  width: 'auto',
-                  objectFit: 'contain',
-                }}
-              />
-            </motion.div>
+        }
+        .landing-grid {
+          width: 100%;
+          max-width: 1040px;
+          display: flex;
+          flex-direction: column-reverse;
+          align-items: center;
+          gap: 2.5rem;
+          z-index: 2;
+        }
+        @media (min-width: 900px) {
+          .landing-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 3rem;
+            align-items: center;
+          }
+        }
+        .landing-left {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        @media (min-width: 900px) {
+          .landing-left {
+            align-items: flex-start;
+            text-align: left;
+          }
+        }
+        .landing-chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.65rem;
+          justify-content: center;
+          margin-bottom: 2rem;
+        }
+        @media (min-width: 900px) {
+          .landing-chips {
+            justify-content: flex-start;
+          }
+        }
+        .landing-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 1rem;
+          justify-content: center;
+          width: 100%;
+        }
+        @media (min-width: 900px) {
+          .landing-actions {
+            justify-content: flex-start;
+          }
+        }
+      `}</style>
 
-            {/* Unmasked image */}
-            <motion.div
-              animate={{
-                opacity: phase === 'unmasked' ? 1 : 0,
-                scale: phase === 'unmasked' ? 1.04 : 1,
-                y: phase === 'unmasked' ? -8 : 0,
-              }}
-              transition={{ duration: 0.9, ease: 'easeOut' }}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                mixBlendMode: 'multiply',
-              }}
-            >
-              <Image
-                src="/images/unmasked.png"
-                alt="Unmasked character"
-                width={360}
-                height={360}
-                priority
-                onLoad={() => setUnmaskedLoaded(true)}
-                onError={() => setHasImageError(true)}
-                style={{
-                  maxHeight: '100%',
-                  width: 'auto',
-                  objectFit: 'contain',
-                }}
-              />
-            </motion.div>
-          </motion.div>
-        ) : null}
-
-        {phase === 'form' && (
+      <AnimatePresence mode="wait">
+        {mounted && showLoader ? (
           <motion.div
-            key="auth-card"
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
+            key="session-loader"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35, ease: 'easeInOut' }}
             style={{
-              width: '100%',
-              maxWidth: '440px',
-              backgroundColor: 'var(--card)',
-              border: '1px solid var(--border)',
-              borderRadius: '24px',
-              boxShadow: '0 20px 45px rgba(122, 12, 46, 0.08), 0 4px 16px rgba(0, 0, 0, 0.04)',
-              padding: '2.5rem 2rem',
+              position: 'fixed',
+              inset: 0,
+              zIndex: 50,
               display: 'flex',
               flexDirection: 'column',
-              boxSizing: 'border-box',
-              position: 'relative',
-              zIndex: 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '2rem',
+              backgroundColor: 'var(--bg)',
             }}
           >
-            {/* Title with crimson highlighted word */}
-            <h1
+            {/* Rounded white card with pulsing question mark */}
+            <motion.div
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
               style={{
-                fontSize: '2rem',
-                fontWeight: 800,
-                color: 'var(--text)',
-                marginBottom: '0.5rem',
-                letterSpacing: '-0.02em',
-                textAlign: 'center',
+                width: '104px',
+                height: '104px',
+                borderRadius: '26px',
+                backgroundColor: 'var(--card)',
+                border: '1px solid var(--border)',
+                boxShadow: '0 20px 45px rgba(122, 12, 46, 0.12)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: '1.75rem',
               }}
             >
-              Do You Really <span style={{ color: 'var(--primary)' }}>Know</span> Me?
-            </h1>
-            <p
-              style={{
-                fontSize: '0.95rem',
-                color: 'var(--muted)',
-                textAlign: 'center',
-                marginBottom: '2rem',
-              }}
-            >
-              Sign in or create an account to start the test.
-            </p>
+              <span
+                style={{
+                  fontSize: '3.5rem',
+                  fontWeight: 800,
+                  color: 'var(--primary)',
+                  lineHeight: 1,
+                }}
+              >
+                ?
+              </span>
+            </motion.div>
 
-            {/* Login / Sign Up Pill Toggle */}
+            {/* Words fading in */}
             <div
               style={{
                 display: 'flex',
-                position: 'relative',
-                backgroundColor: 'var(--card-2)',
-                borderRadius: '9999px',
-                padding: '4px',
-                marginBottom: '2rem',
-                border: '1px solid var(--border)',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                gap: '0.45rem',
+                marginBottom: '1.75rem',
               }}
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('login')
-                  setError('')
-                }}
-                style={{
-                  flex: 1,
-                  padding: '0.65rem 0',
-                  borderRadius: '9999px',
-                  background: mode === 'login' ? 'var(--primary)' : 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
-                  color: mode === 'login' ? '#FFFFFF' : 'var(--muted)',
-                  boxShadow: mode === 'login' ? '0 4px 14px rgba(163, 18, 63, 0.28)' : 'none',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                Log In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signup')
-                  setError('')
-                }}
-                style={{
-                  flex: 1,
-                  padding: '0.65rem 0',
-                  borderRadius: '9999px',
-                  background: mode === 'signup' ? 'var(--primary)' : 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  fontSize: '0.95rem',
-                  fontWeight: 700,
-                  color: mode === 'signup' ? '#FFFFFF' : 'var(--muted)',
-                  boxShadow: mode === 'signup' ? '0 4px 14px rgba(163, 18, 63, 0.28)' : 'none',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                Sign Up
-              </button>
+              {LOADER_WORDS.map((word, idx) => (
+                <motion.span
+                  key={word}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.12, duration: 0.3 }}
+                  style={{
+                    fontSize: 'clamp(1.35rem, 3.5vw, 1.85rem)',
+                    fontWeight: 800,
+                    color: word === 'Know' ? 'var(--primary)' : 'var(--text)',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  {word}
+                </motion.span>
+              ))}
             </div>
 
-            {/* Error banner */}
-            {error && (
-              <div
+            {/* Thin crimson progress bar 0 -> 100 */}
+            <div
+              style={{
+                width: '220px',
+                height: '5px',
+                backgroundColor: 'var(--card-2)',
+                borderRadius: '9999px',
+                overflow: 'hidden',
+              }}
+            >
+              <motion.div
+                initial={{ width: '0%' }}
+                animate={{ width: '100%' }}
+                transition={{ duration: 1.45, ease: 'easeInOut' }}
                 style={{
-                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  borderRadius: '12px',
-                  padding: '0.75rem 1rem',
-                  color: '#DC2626',
-                  fontSize: '0.9rem',
-                  fontWeight: 600,
-                  marginBottom: '1.25rem',
-                }}
-              >
-                {error}
-              </div>
-            )}
-
-            {/* Form Fields */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-              {mode === 'signup' && (
-                <div>
-                  <label
-                    htmlFor="name"
-                    style={{
-                      display: 'block',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      color: 'var(--muted)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.06em',
-                      marginBottom: '0.45rem',
-                    }}
-                  >
-                    Display Name
-                  </label>
-                  <input
-                    id="name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Your name or nickname"
-                    maxLength={24}
-                    style={{
-                      width: '100%',
-                      minHeight: '52px',
-                      padding: '0.75rem 1.15rem',
-                      fontSize: '1rem',
-                      color: 'var(--text)',
-                      backgroundColor: 'var(--card-2)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '14px',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      transition: 'border-color 0.2s, box-shadow 0.2s',
-                    }}
-                  />
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="email"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    color: 'var(--muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    marginBottom: '0.45rem',
-                  }}
-                >
-                  Email
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="you@example.com"
-                  style={{
-                    width: '100%',
-                    minHeight: '52px',
-                    padding: '0.75rem 1.15rem',
-                    fontSize: '1rem',
-                    color: 'var(--text)',
-                    backgroundColor: 'var(--card-2)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '14px',
-                    outline: 'none',
-                    boxSizing: 'border-box',
-                    transition: 'border-color 0.2s, box-shadow 0.2s',
-                  }}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="password"
-                  style={{
-                    display: 'block',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    color: 'var(--muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    marginBottom: '0.45rem',
-                  }}
-                >
-                  Password
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="••••••••"
-                    style={{
-                      width: '100%',
-                      minHeight: '52px',
-                      padding: '0.75rem 3.5rem 0.75rem 1.15rem',
-                      fontSize: '1rem',
-                      color: 'var(--text)',
-                      backgroundColor: 'var(--card-2)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '14px',
-                      outline: 'none',
-                      boxSizing: 'border-box',
-                      transition: 'border-color 0.2s, box-shadow 0.2s',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    style={{
-                      position: 'absolute',
-                      right: '14px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                      color: 'var(--primary)',
-                    }}
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-              </div>
-
-              <motion.button
-                type="button"
-                onClick={submit}
-                disabled={loading}
-                whileHover={{ scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }}
-                whileTap={{ scale: 0.99 }}
-                style={{
-                  width: '100%',
-                  minHeight: '54px',
+                  height: '100%',
                   backgroundColor: 'var(--primary)',
-                  color: '#FFFFFF',
-                  border: 'none',
                   borderRadius: '9999px',
-                  fontSize: '1.05rem',
-                  fontWeight: 700,
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  marginTop: '0.85rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 4px 18px rgba(163, 18, 63, 0.25)',
-                  transition: 'background-color 0.2s',
+                }}
+              />
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="landing-content"
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4 }}
+            className="landing-grid"
+          >
+            {/* Left column: Copy, Chips, Buttons */}
+            <div className="landing-left">
+              <motion.h1
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.05 }}
+                style={{
+                  fontSize: 'clamp(2.5rem, 5.5vw, 3.85rem)',
+                  fontWeight: 800,
+                  color: 'var(--text)',
+                  lineHeight: 1.12,
+                  letterSpacing: '-0.03em',
+                  marginBottom: '1rem',
                 }}
               >
-                {loading ? 'Please wait...' : mode === 'login' ? 'Log In' : 'Sign Up'}
-              </motion.button>
+                Think You <span style={{ color: 'var(--primary)' }}>Know</span> Me?
+              </motion.h1>
+
+              <motion.p
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.14 }}
+                style={{
+                  fontSize: 'clamp(1.05rem, 2.2vw, 1.25rem)',
+                  color: 'var(--muted)',
+                  lineHeight: 1.6,
+                  marginBottom: '1.75rem',
+                  maxWidth: '480px',
+                }}
+              >
+                Let&apos;s find out how well you actually know me!
+              </motion.p>
+
+              {/* Three small chips */}
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.22 }}
+                className="landing-chips"
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.45rem 0.9rem',
+                    backgroundColor: 'var(--card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '9999px',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    color: 'var(--text)',
+                    boxShadow: '0 2px 8px rgba(122, 12, 46, 0.04)',
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                  Fun Quiz
+                </span>
+
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.45rem 0.9rem',
+                    backgroundColor: 'var(--card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '9999px',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    color: 'var(--text)',
+                    boxShadow: '0 2px 8px rgba(122, 12, 46, 0.04)',
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                  </svg>
+                  See Your Score
+                </span>
+
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    padding: '0.45rem 0.9rem',
+                    backgroundColor: 'var(--card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '9999px',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    color: 'var(--text)',
+                    boxShadow: '0 2px 8px rgba(122, 12, 46, 0.04)',
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2.5">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                  </svg>
+                  Get on Leaderboard
+                </span>
+              </motion.div>
+
+              {/* Action buttons */}
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.3 }}
+                className="landing-actions"
+              >
+                <motion.button
+                  type="button"
+                  onClick={handlePlayClick}
+                  whileHover={{ scale: 1.02, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' }}
+                  whileTap={{ scale: 0.98 }}
+                  style={{
+                    minHeight: '54px',
+                    padding: '0 2.25rem',
+                    backgroundColor: 'var(--primary)',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '9999px',
+                    fontSize: '1.05rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 18px rgba(163, 18, 63, 0.28)',
+                  }}
+                >
+                  Let&apos;s Play
+                </motion.button>
+
+                <Link
+                  href="/leaderboard"
+                  style={{
+                    minHeight: '54px',
+                    padding: '0 2rem',
+                    backgroundColor: 'var(--card)',
+                    color: 'var(--primary)',
+                    border: '1.5px solid var(--primary)',
+                    borderRadius: '9999px',
+                    fontSize: '1.05rem',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 4px 14px rgba(122, 12, 46, 0.06)',
+                  }}
+                >
+                  View Leaderboard
+                </Link>
+              </motion.div>
             </div>
+
+            {/* Right column: Inline SVG illustration */}
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.95 }}
+              animate={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, scale: 1, y: [0, -10, 0] }
+              }
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0.3 }
+                  : {
+                      opacity: { duration: 0.5, delay: 0.15 },
+                      scale: { duration: 0.5, delay: 0.15 },
+                      y: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' },
+                    }
+              }
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                maxWidth: '340px',
+              }}
+            >
+              <svg
+                viewBox="0 0 320 300"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                style={{ width: '100%', height: 'auto' }}
+                aria-hidden="true"
+              >
+                {/* Soft blush circle backdrop */}
+                <circle cx="160" cy="150" r="120" fill="var(--card-2)" />
+
+                {/* White rounded card */}
+                <rect
+                  x="60"
+                  y="60"
+                  width="135"
+                  height="160"
+                  rx="26"
+                  fill="#FFFFFF"
+                  stroke="rgba(122,12,46,0.12)"
+                  strokeWidth="2"
+                />
+                {/* Large question mark */}
+                <path
+                  d="M110 112c0-11 9-19 20-19 11 0 19 8 19 18 0 8-5 13-11 17-5 3-8 7-8 14v3"
+                  stroke="#A3123F"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                />
+                <circle cx="130" cy="172" r="7" fill="#A3123F" />
+
+                {/* Trophy card */}
+                <rect
+                  x="165"
+                  y="115"
+                  width="105"
+                  height="120"
+                  rx="24"
+                  fill="#A3123F"
+                />
+                {/* Trophy shape */}
+                <path
+                  d="M196 146h42v20c0 11.6-9.4 21-21 21s-21-9.4-21-21v-20z"
+                  fill="#FFFFFF"
+                />
+                <path
+                  d="M196 153c-7 0-11 4-11 9s4 9 11 9"
+                  stroke="#FFFFFF"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M238 153c7 0 11 4 11 9s-4 9-11 9"
+                  stroke="#FFFFFF"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+                <rect x="213" y="186" width="8" height="14" fill="#FFFFFF" />
+                <rect x="200" y="198" width="34" height="7" rx="3.5" fill="#FFFFFF" />
+
+                {/* Floating sparkles */}
+                <path
+                  d="M250 55l4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10z"
+                  fill="#A3123F"
+                />
+                <path
+                  d="M52 240l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7z"
+                  fill="#A3123F"
+                  opacity="0.7"
+                />
+                <circle cx="275" cy="95" r="5" fill="#7A0C2E" opacity="0.5" />
+                <circle cx="48" cy="100" r="6" fill="#A3123F" opacity="0.4" />
+              </svg>
+            </motion.div>
+            <motion.footer
+              initial={shouldReduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4, delay: 0.6 }}
+              style={{
+                gridColumn: '1 / -1',
+                marginTop: '1.5rem',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                color: 'var(--muted)',
+                textAlign: 'center',
+              }}
+            >
+              Made by Fahad
+            </motion.footer>
           </motion.div>
         )}
       </AnimatePresence>
