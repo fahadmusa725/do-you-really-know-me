@@ -276,13 +276,15 @@ export default function QuizPage() {
   return (
     <main
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
+        height: state.step === 'result' ? '100dvh' : undefined,
+        overflow: state.step === 'result' ? 'hidden' : undefined,
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '2.5rem 1.5rem',
+        padding: state.step === 'result' ? 0 : 'clamp(16px, 3vh, 32px) 1rem',
         boxSizing: 'border-box',
         backgroundColor: 'var(--bg)',
         color: 'var(--text)',
