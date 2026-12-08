@@ -57,6 +57,17 @@ body {
   min-height: 62px !important;
   display: flex !important;
   align-items: center !important;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.app-header__content {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px;
 }
 
 .step-nav {
@@ -66,22 +77,23 @@ body {
   min-height: 40px !important;
   max-height: 40px !important;
   box-sizing: border-box !important;
-  width: fit-content !important;
+  width: auto !important;
   min-width: 0 !important;
-  flex: none !important;
+  flex: 0 1 auto !important;
   gap: 8px !important;
   background-color: #A3123F !important;
   border-radius: 12px !important;
   padding: 0 14px 0 10px !important;
   margin: 0 !important;
   line-height: 1 !important;
-  max-width: 100%;
+  max-width: 100% !important;
   overflow: visible;
 }
 
 .step-nav > * {
   align-self: center !important;
   max-height: 40px !important;
+  min-width: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
   line-height: 1 !important;
@@ -253,6 +265,30 @@ body {
 /* Links & active nav */
 a {
   color: #A3123F;
+}
+
+.nav,
+.nav__wrap {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.nav__scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.nav__controls {
+  flex-shrink: 0;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.collection-list__header,
+.doc-header {
+  padding-top: 24px !important;
 }
 
 .nav__link--active,
@@ -494,7 +530,8 @@ input[type='radio']:checked {
 }
 
 .pill,
-.paginator button--active {
+.paginator .paginator__page--active,
+.paginator button[aria-current='page'] {
   background-color: #FDEBF0 !important;
   color: #7A0C2E !important;
   border-color: rgba(122, 12, 46, 0.2) !important;
