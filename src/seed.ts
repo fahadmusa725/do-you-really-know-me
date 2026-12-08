@@ -139,11 +139,15 @@ async function seed() {
   )
 
   console.log('Inserting 20 questions...')
-  for (const q of questions) {
+  const levels = ['easy', 'medium', 'hard'] as const
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i]
+    const difficulty = levels[i % levels.length]
     await payload.create({
       collection: 'questions',
       data: {
         question: q.question,
+        difficulty,
         options: q.options.map((text) => ({ text })),
         correctIndex: q.correctIndex,
       },

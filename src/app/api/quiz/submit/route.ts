@@ -135,6 +135,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Some question IDs are invalid or not found' }, { status: 400 })
   }
 
+  if (result.docs.some((doc) => doc.difficulty !== level)) {
+    return Response.json({ error: 'Submitted questions do not match the session difficulty' }, { status: 400 })
+  }
+
   // Map questionId -> correctIndex secretly on server
   const correctMap = new Map<string, number>()
   for (const doc of result.docs) {

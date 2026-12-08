@@ -4,7 +4,7 @@ export const Questions: CollectionConfig = {
   slug: 'questions',
   admin: {
     useAsTitle: 'question',
-    defaultColumns: ['question', 'createdAt'],
+    defaultColumns: ['question', 'difficulty', 'createdAt'],
   },
   access: {
     read: ({ req: { user } }) => Boolean(user && user.role === 'admin'),
@@ -17,6 +17,20 @@ export const Questions: CollectionConfig = {
       name: 'question',
       type: 'text',
       required: true,
+    },
+    {
+      name: 'difficulty',
+      type: 'select',
+      required: true,
+      defaultValue: 'easy',
+      options: [
+        { label: 'Easy', value: 'easy' },
+        { label: 'Medium', value: 'medium' },
+        { label: 'Hard', value: 'hard' },
+      ],
+      admin: {
+        position: 'sidebar',
+      },
     },
     {
       name: 'options',

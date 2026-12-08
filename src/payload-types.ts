@@ -154,6 +154,7 @@ export interface User {
 export interface Question {
   id: string;
   question: string;
+  difficulty: 'easy' | 'medium' | 'hard';
   options: {
     text: string;
     id?: string | null;

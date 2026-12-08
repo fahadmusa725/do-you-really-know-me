@@ -54,14 +54,20 @@ export async function POST(req: NextRequest) {
 
   const result = await payload.find({
     collection: 'questions',
-    limit: 100,
+    where: {
+      difficulty: { equals: level },
+    },
+    pagination: false,
     depth: 0,
     overrideAccess: true,
   })
 
   const all = result.docs
   if (all.length < count) {
-    return Response.json({ error: 'Not enough questions in database' }, { status: 500 })
+    return Response.json(
+      { error: `Not enough ${level} questions in database (need ${count}, found ${all.length})` },
+      { status: 500 }
+    )
   }
 
   const selected = shuffle([...all]).slice(0, count)
