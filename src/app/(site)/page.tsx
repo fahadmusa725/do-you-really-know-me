@@ -77,6 +77,7 @@ export default function HomePage() {
       <style>{`
         .landing-main {
           min-height: 100vh;
+          min-height: 100dvh;
           width: 100%;
           display: flex;
           flex-direction: column;
@@ -85,12 +86,6 @@ export default function HomePage() {
           padding: 2rem 1.5rem;
           position: relative;
           box-sizing: border-box;
-        }
-        @media (min-width: 900px) {
-          .landing-main {
-            height: 100vh;
-            overflow: hidden;
-          }
         }
         .landing-grid {
           width: 100%;

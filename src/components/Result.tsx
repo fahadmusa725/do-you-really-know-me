@@ -178,9 +178,8 @@ export default function Result({
       style={{
         width: '100%',
         maxWidth: '560px',
-        height: '100dvh',
-        maxHeight: '100vh',
-        overflow: 'hidden',
+        minHeight: '100dvh',
+        overflowY: 'auto',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',

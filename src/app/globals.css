@@ -37,8 +37,15 @@ html, body {
   position: relative;
   z-index: 1;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+@media (max-width: 639px) {
+  .site-content {
+    padding-top: 52px;
+  }
 }
 
 button {
