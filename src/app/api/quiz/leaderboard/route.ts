@@ -11,22 +11,12 @@ type LeaderboardItem = {
 }
 
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url)
-  const level = searchParams.get('level') || 'easy'
-
-  if (!['easy', 'medium', 'hard'].includes(level)) {
-    return Response.json({ error: 'Invalid level' }, { status: 400 })
-  }
-
   const payload = await getPayload({ config: configPromise })
   const { user } = await payload.auth({ headers: req.headers })
   const currentUserId = user ? String(user.id) : null
 
   const attemptsResult = await payload.find({
     collection: 'attempts',
-    where: {
-      level: { equals: level },
-    },
     limit: 500,
     depth: 0,
     sort: '-scorePercent',

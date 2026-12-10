@@ -10,7 +10,6 @@ export type QuizSessionPayload = {
   userId: string
   startedAt: number
   exp: number
-  level: 'easy' | 'medium' | 'hard'
   guessChoice: GuessChoice
   questionIds: string[]
 }
@@ -73,7 +72,6 @@ export function verifyQuizSession(token: string | undefined): QuizSessionPayload
       typeof data.userId !== 'string' ||
       typeof data.startedAt !== 'number' ||
       typeof data.exp !== 'number' ||
-      !['easy', 'medium', 'hard'].includes(data.level) ||
       !VALID_GUESS_CHOICES.includes(data.guessChoice) ||
       !Array.isArray(data.questionIds) ||
       !data.questionIds.every((id: unknown) => typeof id === 'string')

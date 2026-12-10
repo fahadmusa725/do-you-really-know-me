@@ -8,17 +8,14 @@ import Result from '@/components/Result'
 import { GuessChoice } from '@/lib/quizSession'
 import { readError } from '@/lib/readError'
 
-type Level = 'easy' | 'medium' | 'hard'
 type Question = { id: string; question: string; options: string[] }
 
 type QuizState =
   | { step: 'name_prompt' }
   | { step: 'self_rating' }
-  | { step: 'level'; guessChoice: GuessChoice }
   | {
       step: 'questions'
       guessChoice: GuessChoice
-      level: Level
       questions: Question[]
       current: number
       answers: (number | null)[]
@@ -143,48 +140,40 @@ export default function QuizPage() {
     }
   }, [nameInput, currentUser])
 
-  const handleSelfRatingNext = useCallback(() => {
-    if (!selectedGuess) return
-    setState({ step: 'level', guessChoice: selectedGuess })
-  }, [selectedGuess])
-
-  const handleLevelSelect = useCallback(
-    async (level: Level, guessChoice: GuessChoice) => {
-      setLoading(true)
-      setError('')
-      try {
-        const res = await fetch('/api/quiz/start', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ level, guessChoice }),
-        })
-        if (res.status === 401) {
-          router.push('/')
-          return
-        }
-        if (!res.ok) {
-          throw new Error(await readError(res, 'Failed to start quiz'))
-        }
-        const data = await res.json()
-        setState({
-          step: 'questions',
-          guessChoice,
-          level,
-          questions: data.questions,
-          current: 0,
-          answers: new Array(data.questions.length).fill(null),
-          transitioning: false,
-          transitionMessage: '',
-        })
-      } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to start quiz')
-      } finally {
-        setLoading(false)
+  const handleSelfRatingNext = useCallback(async () => {
+    if (!selectedGuess || loading) return
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetch('/api/quiz/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ guessChoice: selectedGuess }),
+      })
+      if (res.status === 401) {
+        router.push('/auth')
+        return
       }
-    },
-    [router]
-  )
+      if (!res.ok) {
+        throw new Error(await readError(res, 'Failed to start quiz'))
+      }
+      const data = await res.json()
+      setState({
+        step: 'questions',
+        guessChoice: selectedGuess,
+        questions: data.questions,
+        current: 0,
+        answers: new Array(data.questions.length).fill(null),
+        transitioning: false,
+        transitionMessage: '',
+      })
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to start quiz')
+    } finally {
+      setLoading(false)
+    }
+  }, [selectedGuess, loading, router])
 
   const handleSelectOption = useCallback(
     (index: number) => {
@@ -198,7 +187,7 @@ export default function QuizPage() {
 
   const handleNextQuestion = useCallback(async () => {
     if (state.step !== 'questions' || state.transitioning || loading) return
-    const { current, questions, answers, level, guessChoice } = state
+    const { current, questions, answers, guessChoice } = state
 
     if (current < questions.length - 1) {
       let nextIdx = Math.floor(Math.random() * BETWEEN_QUESTION_MESSAGES.length)
@@ -239,7 +228,6 @@ export default function QuizPage() {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          level,
           guessChoice,
           answers: payloadAnswers,
         }),
@@ -549,256 +537,29 @@ export default function QuizPage() {
             <motion.button
               type="button"
               onClick={handleSelfRatingNext}
-              disabled={!selectedGuess}
-              whileHover={selectedGuess ? { scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' } : {}}
-              whileTap={selectedGuess ? { scale: 0.99 } : {}}
+              disabled={!selectedGuess || loading}
+              whileHover={selectedGuess && !loading ? { scale: 1.01, boxShadow: '0 8px 24px rgba(163, 18, 63, 0.35)' } : {}}
+              whileTap={selectedGuess && !loading ? { scale: 0.99 } : {}}
               style={{
                 width: '100%',
                 maxWidth: '380px',
                 minHeight: '54px',
-                backgroundColor: selectedGuess ? 'var(--primary)' : 'rgba(163, 18, 63, 0.2)',
-                color: selectedGuess ? '#FFFFFF' : 'var(--muted)',
+                backgroundColor: selectedGuess && !loading ? 'var(--primary)' : 'rgba(163, 18, 63, 0.2)',
+                color: selectedGuess && !loading ? '#FFFFFF' : 'var(--muted)',
                 border: 'none',
                 borderRadius: '9999px',
                 fontSize: '1.1rem',
                 fontWeight: 700,
-                cursor: selectedGuess ? 'pointer' : 'not-allowed',
+                cursor: selectedGuess && !loading ? 'pointer' : 'not-allowed',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: selectedGuess ? '0 4px 18px rgba(163, 18, 63, 0.25)' : 'none',
+                boxShadow: selectedGuess && !loading ? '0 4px 18px rgba(163, 18, 63, 0.25)' : 'none',
                 transition: 'all 0.2s ease',
               }}
             >
-              Continue
+              {loading ? 'Starting...' : 'Start Quiz'}
             </motion.button>
-          </motion.div>
-        )}
-
-        {/* STEP 3: DIFFICULTY LEVEL SELECTION */}
-        {state.step === 'level' && (
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.3 }}
-            style={{
-              width: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-            }}
-          >
-            <h1
-              style={{
-                fontSize: 'clamp(2rem, 5vw, 2.75rem)',
-                fontWeight: 800,
-                color: 'var(--text)',
-                textAlign: 'center',
-                lineHeight: 1.2,
-                letterSpacing: '-0.02em',
-                marginBottom: '2rem',
-              }}
-            >
-              Select Your <span style={{ color: 'var(--primary)' }}>Challenge</span>
-            </h1>
-
-            <div
-              style={{
-                width: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '1.25rem',
-                maxWidth: '520px',
-              }}
-            >
-              {/* Easy Card */}
-              <motion.button
-                type="button"
-                disabled={loading}
-                onClick={() => handleLevelSelect('easy', state.guessChoice)}
-                whileHover={{ scale: 1.02, y: -2, boxShadow: '0 16px 36px rgba(122, 12, 46, 0.12)' }}
-                whileTap={{ scale: 0.98 }}
-                style={{
-                  width: '100%',
-                  padding: '1.5rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '1.25rem',
-                  backgroundColor: 'var(--card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '24px',
-                  boxShadow: '0 10px 30px rgba(122, 12, 46, 0.05)',
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  textAlign: 'left',
-                  boxSizing: 'border-box',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <div
-                  style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '16px',
-                    backgroundColor: 'var(--card-2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    color: 'var(--primary)',
-                  }}
-                >
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M8 12l2 2 4-4" />
-                  </svg>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Easy</span>
-                    <span
-                      style={{
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                        backgroundColor: 'var(--card-2)',
-                        color: 'var(--primary)',
-                        padding: '0.2rem 0.65rem',
-                        borderRadius: '9999px',
-                      }}
-                    >
-                      10 Questions
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
-                    Quick and casual. Essential highlights of my life.
-                  </div>
-                </div>
-              </motion.button>
-
-              {/* Medium Card */}
-              <motion.button
-                type="button"
-                disabled={loading}
-                onClick={() => handleLevelSelect('medium', state.guessChoice)}
-                whileHover={{ scale: 1.02, y: -2, boxShadow: '0 16px 36px rgba(122, 12, 46, 0.12)' }}
-                whileTap={{ scale: 0.98 }}
-                style={{
-                  width: '100%',
-                  padding: '1.5rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '1.25rem',
-                  backgroundColor: 'var(--card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '24px',
-                  boxShadow: '0 10px 30px rgba(122, 12, 46, 0.05)',
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  textAlign: 'left',
-                  boxSizing: 'border-box',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <div
-                  style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '16px',
-                    backgroundColor: 'var(--card-2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    color: 'var(--primary)',
-                  }}
-                >
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                  </svg>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Medium</span>
-                    <span
-                      style={{
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                        backgroundColor: 'var(--card-2)',
-                        color: 'var(--primary)',
-                        padding: '0.2rem 0.65rem',
-                        borderRadius: '9999px',
-                      }}
-                    >
-                      15 Questions
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
-                    For genuine friends. Tests real memories.
-                  </div>
-                </div>
-              </motion.button>
-
-              {/* Hard Card */}
-              <motion.button
-                type="button"
-                disabled={loading}
-                onClick={() => handleLevelSelect('hard', state.guessChoice)}
-                whileHover={{ scale: 1.02, y: -2, boxShadow: '0 16px 36px rgba(122, 12, 46, 0.12)' }}
-                whileTap={{ scale: 0.98 }}
-                style={{
-                  width: '100%',
-                  padding: '1.5rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '1.25rem',
-                  backgroundColor: 'var(--card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '24px',
-                  boxShadow: '0 10px 30px rgba(122, 12, 46, 0.05)',
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  textAlign: 'left',
-                  boxSizing: 'border-box',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <div
-                  style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '16px',
-                    backgroundColor: 'var(--card-2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    color: 'var(--primary)',
-                  }}
-                >
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                  </svg>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>Hard</span>
-                    <span
-                      style={{
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                        backgroundColor: 'var(--card-2)',
-                        color: 'var(--primary)',
-                        padding: '0.2rem 0.65rem',
-                        borderRadius: '9999px',
-                      }}
-                    >
-                      All 20 Questions
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.9rem', color: 'var(--muted)' }}>
-                    Full interrogation mode. Only for the inner circle.
-                  </div>
-                </div>
-              </motion.button>
-            </div>
           </motion.div>
         )}
 

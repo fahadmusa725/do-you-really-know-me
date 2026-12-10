@@ -53,7 +53,6 @@ function MedalIcon({ rank }: { rank: number }) {
 }
 
 export default function LeaderboardPage() {
-  const [level, setLevel] = useState<'easy' | 'medium' | 'hard'>('easy')
   const [entries, setEntries] = useState<LeaderboardItem[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -61,7 +60,7 @@ export default function LeaderboardPage() {
     const controller = new AbortController()
     setLoading(true)
 
-    fetch(`/api/quiz/leaderboard?level=${level}`, {
+    fetch('/api/quiz/leaderboard', {
       credentials: 'include',
       signal: controller.signal,
     })
@@ -81,7 +80,7 @@ export default function LeaderboardPage() {
       })
 
     return () => controller.abort()
-  }, [level])
+  }, [])
 
   return (
     <main
@@ -174,45 +173,6 @@ export default function LeaderboardPage() {
           >
             <span style={{ color: 'var(--primary)' }}>Leader</span>board
           </h1>
-        </div>
-
-        {/* Level Tabs (pills) */}
-        <div
-          style={{
-            display: 'flex',
-            width: '100%',
-            maxWidth: '480px',
-            marginBottom: '2.5rem',
-            backgroundColor: 'var(--card)',
-            border: '1px solid var(--border)',
-            borderRadius: '9999px',
-            padding: '4px',
-            boxShadow: '0 4px 16px rgba(122, 12, 46, 0.05)',
-          }}
-        >
-          {(['easy', 'medium', 'hard'] as const).map((lvl) => (
-            <button
-              key={lvl}
-              type="button"
-              onClick={() => setLevel(lvl)}
-              style={{
-                flex: 1,
-                padding: '0.7rem 0',
-                borderRadius: '9999px',
-                border: 'none',
-                backgroundColor: level === lvl ? 'var(--primary)' : 'transparent',
-                color: level === lvl ? '#FFFFFF' : 'var(--muted)',
-                fontSize: '0.95rem',
-                fontWeight: 700,
-                textTransform: 'capitalize',
-                cursor: 'pointer',
-                boxShadow: level === lvl ? '0 4px 14px rgba(163, 18, 63, 0.28)' : 'none',
-                transition: 'all 0.2s ease',
-              }}
-            >
-              {lvl.charAt(0).toUpperCase() + lvl.slice(1)}
-            </button>
-          ))}
         </div>
 
         {loading ? (

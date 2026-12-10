@@ -4,7 +4,7 @@ export const Attempts: CollectionConfig = {
   slug: 'attempts',
   admin: {
     useAsTitle: 'playerName',
-    defaultColumns: ['playerName', 'level', 'scorePercent', 'durationSeconds', 'guessChoice', 'createdAt'],
+    defaultColumns: ['playerName', 'scorePercent', 'durationSeconds', 'guessChoice', 'createdAt'],
   },
   access: {
     read: ({ req: { user } }) => {
@@ -48,12 +48,6 @@ export const Attempts: CollectionConfig = {
         { label: 'Almost everything', value: 'almost_everything' },
         { label: 'I know you inside out!', value: 'inside_out' },
       ],
-      required: true,
-    },
-    {
-      name: 'level',
-      type: 'select',
-      options: ['easy', 'medium', 'hard'],
       required: true,
     },
     {

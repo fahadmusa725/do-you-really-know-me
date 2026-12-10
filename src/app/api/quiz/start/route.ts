@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
+import { QUESTION_COUNT } from '@/lib/quizConfig'
 import {
   signQuizSession,
   getQuizCookieAttributes,
@@ -9,7 +10,6 @@ import {
 } from '@/lib/quizSession'
 
 type StartBody = {
-  level: 'easy' | 'medium' | 'hard'
   guessChoice: GuessChoice
 }
 
@@ -40,37 +40,27 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Invalid body' }, { status: 400 })
   }
 
-  const { level, guessChoice } = body
-  if (!['easy', 'medium', 'hard'].includes(level)) {
-    return Response.json({ error: 'Invalid level' }, { status: 400 })
-  }
-
+  const { guessChoice } = body
   if (!VALID_GUESS_CHOICES.includes(guessChoice)) {
     return Response.json({ error: 'Invalid guessChoice' }, { status: 400 })
   }
 
-  const countMap = { easy: 10, medium: 15, hard: 20 }
-  const count = countMap[level]
-
   const result = await payload.find({
     collection: 'questions',
-    where: {
-      difficulty: { equals: level },
-    },
     pagination: false,
     depth: 0,
     overrideAccess: true,
   })
 
   const all = result.docs
-  if (all.length < count) {
+  if (all.length < QUESTION_COUNT) {
     return Response.json(
-      { error: `Not enough ${level} questions in database (need ${count}, found ${all.length})` },
+      { error: `Not enough questions in database (need ${QUESTION_COUNT}, found ${all.length})` },
       { status: 500 }
     )
   }
 
-  const selected = shuffle([...all]).slice(0, count)
+  const selected = shuffle([...all]).slice(0, QUESTION_COUNT)
 
   const safe = selected.map((q) => ({
     id: q.id,
@@ -82,7 +72,6 @@ export async function POST(req: NextRequest) {
   const token = signQuizSession({
     userId: String(user.id),
     startedAt,
-    level,
     guessChoice,
     questionIds: selected.map((q) => String(q.id)),
   })

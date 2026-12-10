@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
+import { QUESTION_COUNT } from '@/lib/quizConfig'
 import {
   verifyQuizSession,
   getQuizCookieAttributes,
@@ -9,7 +10,6 @@ import {
 } from '@/lib/quizSession'
 
 type SubmitBody = {
-  level: 'easy' | 'medium' | 'hard'
   guessChoice: GuessChoice
   answers: Array<{ questionId: string; selectedIndex: number }>
 }
@@ -44,15 +44,7 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Invalid body' }, { status: 400 })
   }
 
-  const { level, guessChoice, answers } = body
-
-  if (!['easy', 'medium', 'hard'].includes(level)) {
-    return Response.json({ error: 'Invalid level' }, { status: 400 })
-  }
-
-  if (level !== session.level) {
-    return Response.json({ error: 'Level does not match started session' }, { status: 400 })
-  }
+  const { guessChoice, answers } = body
 
   if (!VALID_GUESS_CHOICES.includes(guessChoice)) {
     return Response.json({ error: 'Invalid guessChoice' }, { status: 400 })
@@ -64,9 +56,7 @@ export async function POST(req: NextRequest) {
 
   const now = Date.now()
   const durationSeconds = Math.max(1, Math.round((now - session.startedAt) / 1000))
-
-  const countMap = { easy: 10, medium: 15, hard: 20 }
-  const expectedCount = countMap[level]
+  const expectedCount = QUESTION_COUNT
 
   // Reject impossibly fast completion (< 300ms per question)
   if (durationSeconds < expectedCount * 0.3) {
@@ -78,7 +68,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (answers.length !== expectedCount) {
-    return Response.json({ error: `Expected exactly ${expectedCount} answers for ${level} level` }, { status: 400 })
+    return Response.json({ error: `Expected exactly ${expectedCount} answers` }, { status: 400 })
   }
 
   const seenIds = new Set<string>()
@@ -135,10 +125,6 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: 'Some question IDs are invalid or not found' }, { status: 400 })
   }
 
-  if (result.docs.some((doc) => doc.difficulty !== level)) {
-    return Response.json({ error: 'Submitted questions do not match the session difficulty' }, { status: 400 })
-  }
-
   // Map questionId -> correctIndex secretly on server
   const correctMap = new Map<string, number>()
   for (const doc of result.docs) {
@@ -177,7 +163,6 @@ export async function POST(req: NextRequest) {
         playerName,
         sessionId: session.sid,
         guessChoice,
-        level,
         totalQuestions: expectedCount,
         correctCount,
         scorePercent,

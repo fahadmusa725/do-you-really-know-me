@@ -154,7 +154,6 @@ export interface User {
 export interface Question {
   id: string;
   question: string;
-  difficulty: 'easy' | 'medium' | 'hard';
   options: {
     text: string;
     id?: string | null;
@@ -173,7 +172,6 @@ export interface Attempt {
   playerName?: string | null;
   sessionId?: string | null;
   guessChoice: 'little' | 'pretty_well' | 'almost_everything' | 'inside_out';
-  level: 'easy' | 'medium' | 'hard';
   totalQuestions: number;
   correctCount: number;
   scorePercent: number;
