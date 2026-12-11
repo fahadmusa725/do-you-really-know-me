@@ -12,12 +12,6 @@ type LeaderboardItem = {
   isMe: boolean
 }
 
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60)
-  const s = seconds % 60
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-}
-
 function MedalIcon({ rank }: { rank: number }) {
   if (rank === 1) {
     // Gold Medal SVG
@@ -233,8 +227,8 @@ export default function LeaderboardPage() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '60px 1fr 100px 90px',
-                padding: '1.1rem 1.5rem',
+                gridTemplateColumns: '56px minmax(0, 1fr) 80px',
+                padding: '1.1rem 1.25rem',
                 backgroundColor: 'var(--card-2)',
                 borderBottom: '1px solid var(--border)',
                 fontSize: '0.8rem',
@@ -247,7 +241,6 @@ export default function LeaderboardPage() {
               <span>#</span>
               <span>Player</span>
               <span style={{ textAlign: 'right' }}>Score</span>
-              <span style={{ textAlign: 'right' }}>Time</span>
             </div>
 
             {/* Table Rows */}
@@ -264,9 +257,9 @@ export default function LeaderboardPage() {
                     transition={{ delay: idx * 0.02 }}
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '60px 1fr 100px 90px',
+                      gridTemplateColumns: '56px minmax(0, 1fr) 80px',
                       alignItems: 'center',
-                      padding: '1rem 1.5rem',
+                      padding: '1rem 1.25rem',
                       backgroundColor: isCurrentUser
                         ? 'var(--card-2)'
                         : isZebra
@@ -282,6 +275,7 @@ export default function LeaderboardPage() {
 
                     <div
                       style={{
+                        minWidth: 0,
                         fontSize: '1rem',
                         fontWeight: isCurrentUser ? 800 : 600,
                         overflow: 'hidden',
@@ -318,17 +312,6 @@ export default function LeaderboardPage() {
                       }}
                     >
                       {entry.scorePercent}%
-                    </span>
-
-                    <span
-                      style={{
-                        textAlign: 'right',
-                        fontSize: '0.9rem',
-                        fontWeight: 600,
-                        color: 'var(--muted)',
-                      }}
-                    >
-                      {formatDuration(entry.durationSeconds)}
                     </span>
                   </motion.div>
                 )
