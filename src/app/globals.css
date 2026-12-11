@@ -48,6 +48,26 @@ html, body {
   }
 }
 
+.leaderboard-grid {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 80px;
+}
+
+.leaderboard-time {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .leaderboard-grid {
+    grid-template-columns: 60px minmax(0, 1fr) 90px 90px;
+  }
+
+  .leaderboard-time {
+    display: block;
+    text-align: right;
+  }
+}
+
 button {
   font-family: inherit;
   color: inherit;

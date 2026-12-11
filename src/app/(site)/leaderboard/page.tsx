@@ -12,6 +12,12 @@ type LeaderboardItem = {
   isMe: boolean
 }
 
+function formatDuration(seconds: number): string {
+  const m = Math.floor(seconds / 60)
+  const s = seconds % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
 function MedalIcon({ rank }: { rank: number }) {
   if (rank === 1) {
     // Gold Medal SVG
@@ -225,9 +231,8 @@ export default function LeaderboardPage() {
           >
             {/* Table Header */}
             <div
+              className="leaderboard-grid"
               style={{
-                display: 'grid',
-                gridTemplateColumns: '56px minmax(0, 1fr) 80px',
                 padding: '1.1rem 1.25rem',
                 backgroundColor: 'var(--card-2)',
                 borderBottom: '1px solid var(--border)',
@@ -241,6 +246,7 @@ export default function LeaderboardPage() {
               <span>#</span>
               <span>Player</span>
               <span style={{ textAlign: 'right' }}>Score</span>
+              <span className="leaderboard-time">Time</span>
             </div>
 
             {/* Table Rows */}
@@ -255,9 +261,8 @@ export default function LeaderboardPage() {
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: idx * 0.02 }}
+                    className="leaderboard-grid"
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: '56px minmax(0, 1fr) 80px',
                       alignItems: 'center',
                       padding: '1rem 1.25rem',
                       backgroundColor: isCurrentUser
@@ -312,6 +317,17 @@ export default function LeaderboardPage() {
                       }}
                     >
                       {entry.scorePercent}%
+                    </span>
+
+                    <span
+                      className="leaderboard-time"
+                      style={{
+                        fontSize: '0.9rem',
+                        fontWeight: 600,
+                        color: 'var(--muted)',
+                      }}
+                    >
+                      {formatDuration(entry.durationSeconds)}
                     </span>
                   </motion.div>
                 )

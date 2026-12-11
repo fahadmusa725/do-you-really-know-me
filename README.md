@@ -8,7 +8,7 @@ A personal friendship quiz web app built with Next.js, Payload CMS 3, and MongoD
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7.2-3178C6?logo=typescript)
 ![Framer Motion](https://img.shields.io/badge/Framer_Motion-11.11.17-ff0055?logo=framer)
-![Node](https://img.shields.io/badge/Node-%3E%3D18-339933?logo=node.js)
+![Node](https://img.shields.io/badge/Node-26.x-339933?logo=node.js)
 
 Live demo: [knowfahad.vercel.app](https://knowfahad.vercel.app)
 
@@ -16,7 +16,7 @@ Live demo: [knowfahad.vercel.app](https://knowfahad.vercel.app)
 
 ## Overview
 
-Do You Really Know Me is a personal quiz app where friends test how well they know you. Players sign up or log in, enter their display name, rate how well they think they know you, choose a difficulty level, and answer questions without seeing right or wrong feedback along the way. At the end, the server calculates their score, compares it against their self-rating, and ranks their best attempt on the leaderboard.
+Do You Really Know Me is a personal quiz app where friends test how well they know you. Players sign up or log in, enter their display name, rate how well they think they know you, then answer 15 random questions with no right or wrong feedback. At the end, the server calculates their score, compares it against their self-rating, and ranks their best attempt on the leaderboard.
 
 ---
 
@@ -25,12 +25,12 @@ Do You Really Know Me is a personal quiz app where friends test how well they kn
 - **Loader and Landing Page**: Once-per-session animated loader followed by a single-viewport landing page with feature chips, inline SVG illustration, and quick links to play or view the leaderboard.
 - **Authentication and Name Step**: Dedicated `/auth` page with login/sign-up toggle, show/hide password, and inline validation, plus an editable `"What should we call you?"` step before each quiz.
 - **Self-Rating Step**: Four selectable confidence levels compared against the player's actual score on the result screen.
-- **Difficulty Levels**: Easy (10 questions), Medium (15 questions), and Hard (all 20 questions) picked randomly from the 20 stored questions.
+- **Fixed Quiz**: 15 random questions picked from the question bank.
 - **Secret Answers**: `correctIndex` never leaves the server; scores are calculated server-side in `/api/quiz/submit` with no per-question right or wrong feedback.
-- **Tamper-Proof Completion Time**: Server-signed `httpOnly` cookie (`quiz_session`) tracks start time and rejects impossibly fast submissions.
+- **Single-Use Quiz Session**: server-signed `httpOnly` cookie (`quiz_session`) tied to the issued question set; each session can be submitted only once.
 - **Result Screen**: Animated percentage count-up, inline SVG trophy, total/correct/incorrect stats, self-rating comparison, personalized messages, laugh audio below 20%, and crimson/white/gold confetti above 90%.
 - **Canvas Share Card**: 1080x1080 PNG result card generated via HTML5 Canvas with native `navigator.share` or download and clipboard fallback.
-- **Leaderboard**: Per-level ranked table (`/leaderboard`) showing each player's best attempt sorted by highest score then fastest time (`mm:ss`).
+- **Leaderboard**: ranked table at `/leaderboard` showing each player's best attempt by highest score, then fastest time. Name and percentage are shown on all screens; completion time (`mm:ss`) is shown on desktop only.
 - **User Menu**: Fixed top-right menu for logged-in users with leaderboard link and logout.
 - **Payload Admin Panel**: Styled in the same light crimson theme at `/admin` with role-based access (`role: "admin"` required) so questions can be managed without code changes.
 
@@ -69,7 +69,7 @@ Screenshots show seeded demo data from the seed script.
 
 ### Prerequisites
 
-- Node.js 18+ (from `package.json` `engines.node`)
+- Node.js 26.x (from `package.json` `engines.node`)
 - MongoDB Atlas cluster (or local MongoDB instance)
 
 ### Setup
@@ -92,7 +92,7 @@ Screenshots show seeded demo data from the seed script.
    npm run dev
    ```
 
-4. (Optional) Seed 20 sample questions:
+4. (Optional) Seed 15 sample questions:
    ```bash
    npm run seed
    ```

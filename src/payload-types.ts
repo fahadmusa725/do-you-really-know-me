@@ -304,8 +304,9 @@ export interface QuestionsSelect<T extends boolean = true> {
  */
 export interface AttemptsSelect<T extends boolean = true> {
   user?: T;
+  playerName?: T;
+  sessionId?: T;
   guessChoice?: T;
-  level?: T;
   totalQuestions?: T;
   correctCount?: T;
   scorePercent?: T;
